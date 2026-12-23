@@ -466,7 +466,11 @@ stands. No other response header is read, and none is ever printed.
   endpoints, and anything sent through AI Gateway (a different host, which
   can log and cache what passes through it) is `unknown`. The published
   schema allows white space around the `model` value and the live API serves
-  it, so the pack ignores that padding and nothing else.
+  it, so the pack ignores that padding and nothing else. The model path
+  must be spelled with plain slashes. Cloudflare's Python SDK (5.11.0)
+  percent-encodes them in `ai.run` (`@cf%2Fcloudflare%2Fclef`), and the live
+  API answers that with 400 "No route for that URI", with or without a
+  proxy in between; such a request is `unknown`.
 - **TypeSafe on default terms is always `outside`.** Its agreements give the
   retention period as the term of your agreement, not a number of days, so
   no request can be `ok` unless zero data retention is enabled for the
@@ -484,11 +488,14 @@ stands. No other response header is read, and none is ever printed.
   OpenAI project, a TypeSafe account, a Grok team and a Cloudflare account
   on default terms: the same, on a smaller set of requests. Grok's
   `x-zero-data-retention` header was seen on live responses with the value
-  `false`, on a team without ZDR; `true` has never been seen, and the check
-  that reads the header was tested on synthetic recordings only. The
+  `false`, on a team without ZDR; `true` has never been seen. The
   recording script was run against all five providers with requests that
-  carried no key, so it is shown to record each host, not to work with each
-  SDK. Nothing was tested under any zero data retention
+  carried no key, and then around programs that made served calls through
+  the Anthropic, OpenAI and TypeSafe SDKs and to Grok over plain HTTP. The
+  Cloudflare SDK reached the API through the script with a real token and
+  was refused there, for the reason given under Limits. Neither Grok SDK
+  was run. On that run Grok's header read `false`, a `standard` declaration
+  was reported as confirmed and a `zdr` one as contradicted. Nothing was tested under any zero data retention
   arrangement. Rules about how long data is kept cannot be tested from
   outside at all.
 - The whole report is held in memory. A line longer than `--max-line-bytes`

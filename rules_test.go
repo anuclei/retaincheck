@@ -579,6 +579,8 @@ func ruleCases() []ruleCase {
 		// The published schema allows white space around the name, and the live API serves it.
 		c("match", env("POST", crun+"@cf/cloudflare/clef", clef(" clef\t", "")), "ok", one(cf), nil),
 		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("c lef", "")), "unknown", one(engine.EngModel), nil),
+		// One SDK sends the slashes percent-encoded, and the live API has no route for that.
+		c("near-miss", env("POST", crun+"@cf%2Fcloudflare%2Fclef", clef("clef", "")), "unknown", one(engine.EngEndpoint), one(cf)),
 		// Other models on the same endpoint family have their own pages and are not judged.
 		c("near-miss", env("POST", crun+"@cf/meta/synthetic-model", `{"prompt":"synthetic"}`), "unknown", one(engine.EngEndpoint), one(cf)),
 		c("near-miss", env("POST", crun+"@cf/cloudflare/clef-2", clef("clef", "")), "unknown", one(engine.EngEndpoint), one(cf)),
