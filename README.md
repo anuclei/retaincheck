@@ -38,6 +38,13 @@ go build -o retaincheck .
 ./scripts/record.sh -- python my_app.py
 ```
 
+<p align="center">
+  <img src="assets/screenshot-kept.png" alt="The first part of the report from retaincheck demo: for each provider, what is kept, for how long, and how to stop it" width="820">
+</p>
+
+That is the first part of what step 1 prints. The images on this page are
+rendered from the tool's real output; nothing in them is mocked up.
+
 Step 2 runs your command behind a local recording proxy, scans what it sent,
 prints the report and deletes the recording. It needs
 [mitmproxy](https://mitmproxy.org) installed, and it works with any program
@@ -136,41 +143,20 @@ retaincheck scan capture.har --standard \
 
 Run `retaincheck help` to list every host, arrangement and fact.
 
-### Example
+### Reading the report
 
-`retaincheck demo` scans nine made-up requests that are built into the tool
-(`testdata/synthetic.jsonl`).
+The report has three parts, shown in the image under
+[Quick start](#quick-start) and in full by `retaincheck demo`:
 
-```
-$ retaincheck demo
-built-in demo: 9 requests read
-RESULT: FOUND — 2 requests keep data beyond the arrangement you declared, or would be refused under it
-  ok 5, outside 2, blocked 0, unknown 2
-
-WHAT IS KEPT, according to each provider's documentation
-
-api.anthropic.com (pack anthropic-api, checked 2026-12-23; declared standard)
-  up to 30 days: prompts and outputs (4 requests)
-      to stop: A zero data retention agreement removes this. It needs Anthropic's approval: Console, Data retention, Apply for ZDR.
-      source: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data (Standard Retention Timeframe), checked 2026-12-23
-  29 days: batch requests and results (1 request)
-      ...
-  always: Content that Anthropic's automated trust and safety systems flag can be kept for up to 2 years, ...
-
-api.openai.com (pack openai-api, checked 2026-12-23; declared standard)
-  no period stated: the chat completion, saved for later retrieval (1 request)
-      to stop: Set "store": false, or change the project's API call logging setting.
-  until you delete them: vector stores and the file content in them (1 request)
-      to stop: Delete them through the API or the dashboard; they are removed from OpenAI's servers 30 days after that.
-  up to 30 days: prompts and responses, in abuse monitoring logs (1 request)
-      ...
-
-  2 requests that could not be judged or would be refused are not counted above.
-```
-
-Below that, a FINDINGS section lists each rule that fired, with the line
-numbers of the requests it applies to and, for anything unrecognized, where in
-the request it sits.
+- **WHAT IS KEPT** is the answer. For each provider it lists every kind of
+  data your requests leave behind, longest-lived first: the period, what it
+  is, how many requests cause it, and how to stop it. Lines marked `always`
+  are things the provider may keep whatever you send.
+- **FINDINGS** lists each rule that fired, with the line numbers of the
+  requests it applies to and, for anything unrecognized, where in the request
+  it sits.
+- **SOURCES** gives the page and section behind every numbered reference,
+  with the date it was last checked.
 
 ### What the verdicts mean
 
@@ -263,6 +249,16 @@ of each provider, and runs your command with `ANTHROPIC_BASE_URL` and
 - `--keep capture.har` keeps the recording instead of deleting it.
 - `--port 9000` changes the two ports it uses (9000 and 9001).
 - Anything else is passed to `retaincheck scan` in place of `--standard`.
+
+<p align="center">
+  <img src="assets/screenshot-record.png" alt="A run of scripts/record.sh: it records one request made by a small program and prints the report for it" width="820">
+</p>
+
+In that run, `my_app.py` was a five-line program that asks the OpenAI SDK for
+one chat completion with `"store": true`, using a made-up API key. OpenAI
+rejected the call, which is why the report carries the note about a recorded
+error; the request is judged as sent, and the finding is what a real call
+would get.
 
 A client that does not read those two variables is not recorded. The script
 says so when it records nothing; set that client's base URL yourself, as

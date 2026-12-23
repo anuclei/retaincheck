@@ -133,8 +133,13 @@ if [ ! -s "$har" ] || ! grep -q '"request"' "$har"; then
   exit 3
 fi
 
+# Scan from inside the working directory, so the report names the recording
+# "capture.har" and not a long temporary path.
+case "${rc[0]}" in
+  */*) rc[0]="$(cd "$(dirname "${rc[0]}")" && pwd)/$(basename "${rc[0]}")" ;;
+esac
 set +e
-"${rc[@]}" scan "$har" "${scan_args[@]}"
+(cd "$work" && "${rc[@]}" scan capture.har "${scan_args[@]}")
 scan_status=$?
 set -e
 

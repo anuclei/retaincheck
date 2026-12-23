@@ -46,6 +46,10 @@ func scan(t *testing.T, content string, extra ...string) (int, string, string) {
 	return cli(append(args, extra...)...)
 }
 
+// flat joins a report's wrapped lines, so a test can look for a sentence
+// without knowing where the line breaks fall.
+func flat(s string) string { return strings.Join(strings.Fields(s), " ") }
+
 // pack returns a built-in pack, so tests read dates and counts from the
 // rules instead of repeating them and breaking at the next re-check.
 func pack(t *testing.T, id string) *engine.Pack {
@@ -439,7 +443,7 @@ func TestStaleRulesWarn(t *testing.T) {
 	now = func() time.Time { return checked.AddDate(0, 0, 60) }
 	code, out, _ := scan(t, line)
 	want := fmt.Sprintf("warning: pack anthropic-api: %d of %d rules were last checked more than 45 days ago (oldest %s)", len(a.Rules), len(a.Rules), a.Checked)
-	if code != 0 || !strings.Contains(out, want) {
+	if code != 0 || !strings.Contains(flat(out), want) {
 		t.Errorf("stale rules must warn without changing the result: exit %d, want %q\n%s", code, want, out)
 	}
 	if _, out, _ := scan(t, line, "--max-rule-age", "400"); strings.Contains(out, "warning:") {
@@ -609,10 +613,26 @@ func TestStandardArrangementSaysWhatIsKept(t *testing.T) {
 		"always: Content that Anthropic's automated trust and safety systems flag can be kept for up to 2 years",
 		"always: Data sent to the API is not used to train OpenAI's models unless you opt in.",
 		"declared standard",
+		"SOURCES", "[1] Standard Retention Timeframe, checked " + pack(t, "anthropic-api").Checked,
+		"https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 	} {
-		if !strings.Contains(out, want) {
+		if !strings.Contains(flat(out), flat(want)) {
 			t.Errorf("report lacks %q\n%s", want, out)
 		}
+	}
+	// It fits a terminal: nothing but a bare source link runs past 100 columns.
+	for i, l := range strings.Split(out, "\n") {
+		if i == 0 {
+			continue // the first line names the input file, however long its path
+		}
+		if len([]rune(l)) > 100 && !strings.HasPrefix(strings.TrimSpace(l), "https://") {
+			t.Errorf("line is %d columns wide: %s", len([]rune(l)), l)
+		}
+	}
+	// Each source is listed once, however many rows cite it.
+	// Three sections of that page are cited here, by several rows and caveats.
+	if n := strings.Count(out, "https://privacy.claude.com/en/articles/7996866"); n != 3 {
+		t.Errorf("the retention policy page should appear once per section cited (3), got %d", n)
 	}
 	// Longest retention comes first within a host.
 	if i, j := strings.Index(out, "until you delete them or they expire"), strings.Index(out, "up to 30 days: prompts and outputs"); i < 0 || j < 0 || i > j {
