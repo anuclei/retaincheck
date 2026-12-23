@@ -1,0 +1,8 @@
+version: 2
+updates:
+  # The tool has no Go dependencies, so only the workflow actions need
+  # watching.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
