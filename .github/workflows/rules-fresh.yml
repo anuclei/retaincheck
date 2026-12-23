@@ -33,7 +33,7 @@ jobs:
       TITLE: The rules need re-checking against their sources
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
       - name: Check the age of every rule
