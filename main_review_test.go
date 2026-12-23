@@ -116,7 +116,7 @@ func TestFlagsAreBoundedAndFactsAreNotSilentlyIgnored(t *testing.T) {
 	}
 	// A fact that no rule of the declared arrangement uses is called out.
 	code, out, _ := cli("scan", p, "--declare", hostA+"=standard", "--fact", hostA+":workspace-retention=zdr")
-	if code != 0 || !strings.Contains(out, "warning: the fact "+hostA+":workspace-retention has no effect under the arrangement \"standard\"") {
+	if code != 0 || !strings.Contains(flat(out), "warning: the fact "+hostA+":workspace-retention has no effect under the arrangement \"standard\"") {
 		t.Errorf("exit %d\n%s", code, out)
 	}
 }

@@ -176,6 +176,56 @@ func plural(n int, one, many string) string {
 	return strconv.Itoa(n) + " " + many
 }
 
+// width is how wide the text report is allowed to be. Long sentences are
+// wrapped to it; only a source URL may run past it.
+const width = 100
+
+// wrap breaks text into lines no wider than width, each starting with
+// indent, and puts first in front of the first line in place of the indent.
+func wrap(w io.Writer, first, indent, text string) {
+	line := first
+	for _, word := range strings.Fields(text) {
+		if len(line)+1+len(word) > width && strings.TrimSpace(line) != "" && line != first {
+			fmt.Fprintln(w, line)
+			line = indent
+		}
+		if line == first || line == indent {
+			line += word
+		} else {
+			line += " " + word
+		}
+	}
+	fmt.Fprintln(w, line)
+}
+
+// sources numbers each distinct source once, so a row can cite "[2]" and the
+// link is printed a single time at the end of the report.
+type sources struct {
+	order []string
+	index map[string]int
+}
+
+func (s *sources) cite(url, section, checked string) string {
+	if url == "" {
+		return ""
+	}
+	key := section
+	if checked != "" {
+		key += ", checked " + checked
+	}
+	key += "\n      " + url
+	if s.index == nil {
+		s.index = map[string]int{}
+	}
+	n, ok := s.index[key]
+	if !ok {
+		s.order = append(s.order, key)
+		n = len(s.order)
+		s.index[key] = n
+	}
+	return " [" + strconv.Itoa(n) + "]"
+}
+
 // PrintText writes the human report. what names the input and comes from
 // the command line, not from the input.
 func (r *Report) PrintText(w io.Writer, what string, e *Engine, decl Declarations) {
@@ -185,13 +235,13 @@ func (r *Report) PrintText(w io.Writer, what string, e *Engine, decl Declaration
 	case r.Requests == 0:
 		fmt.Fprintln(w, "RESULT: NOTHING TO CHECK — no requests were read, which is not the same as finding nothing")
 	case found > 0:
-		fmt.Fprintf(w, "RESULT: FOUND — %s data beyond the arrangement you declared, or would be refused under it\n",
-			plural(found, "request keeps", "requests keep"))
+		wrap(w, "RESULT: FOUND — ", "  ", plural(found, "request keeps", "requests keep")+
+			" data beyond the arrangement you declared, or would be refused under it")
 	case r.Counts[VerdictUnknown] > 0:
 		fmt.Fprintf(w, "RESULT: CANNOT TELL — nothing was found, but %s could not be judged\n",
 			plural(r.Counts[VerdictUnknown], "request", "requests"))
 	default:
-		fmt.Fprintln(w, "RESULT: ok — every request read is recognized, and none keeps data beyond the arrangement you declared")
+		wrap(w, "RESULT: ok — ", "  ", "every request read is recognized, and none keeps data beyond the arrangement you declared")
 	}
 	if r.Requests > 0 {
 		fmt.Fprintf(w, "  ok %d, outside %d, blocked %d, unknown %d\n",
@@ -202,11 +252,21 @@ func (r *Report) PrintText(w io.Writer, what string, e *Engine, decl Declaration
 			plural(r.OKApartFromHeaders, "unknown request", "unknown requests"))
 	}
 
-	r.printKept(w, e, decl)
-	r.printFindings(w, e, decl)
+	var src sources
+	r.printKept(w, e, decl, &src)
+	r.printFindings(w, e, decl, &src)
+	if len(src.order) > 0 {
+		fmt.Fprintln(w, "\nSOURCES")
+		for i, s := range src.order {
+			label, link, _ := strings.Cut(s, "\n")
+			wrap(w, fmt.Sprintf("  [%d] ", i+1), "      ", label)
+			fmt.Fprintln(w, link)
+		}
+	}
 
 	for _, warn := range r.Warnings {
-		fmt.Fprintf(w, "\nwarning: %s\n", warn)
+		fmt.Fprintln(w)
+		wrap(w, "warning: ", "  ", warn)
 	}
 	if r.Requests > 0 {
 		fmt.Fprintln(w, "\nThis reports what each provider's documentation says it keeps. It cannot show what a provider")
@@ -216,7 +276,7 @@ func (r *Report) PrintText(w io.Writer, what string, e *Engine, decl Declaration
 
 // printKept is the answer to "is my data being retained?": what is kept,
 // for how long, by whom, and how to stop it.
-func (r *Report) printKept(w io.Writer, e *Engine, decl Declarations) {
+func (r *Report) printKept(w io.Writer, e *Engine, decl Declarations, src *sources) {
 	if len(r.Kept) == 0 {
 		return
 	}
@@ -231,15 +291,14 @@ func (r *Report) printKept(w io.Writer, e *Engine, decl Declarations) {
 		if row.Holder != "" {
 			what += ", held by " + row.Holder
 		}
-		fmt.Fprintf(w, "  %s: %s (%s)\n", row.Period, what, plural(row.Requests, "request", "requests"))
+		wrap(w, "  ", "      ", row.Period+": "+what+" ("+plural(row.Requests, "request", "requests")+")"+src.cite(row.Source, row.Section, row.Checked))
 		if row.Stop != "" {
-			fmt.Fprintf(w, "      to stop: %s\n", row.Stop)
+			wrap(w, "      to stop: ", "      ", row.Stop)
 		}
-		fmt.Fprintf(w, "      source: %s (%s), checked %s\n", row.Source, row.Section, row.Checked)
 		if i == len(r.Kept)-1 || r.Kept[i+1].Host != row.Host {
 			for _, a := range r.Always {
 				if a.Host == row.Host {
-					fmt.Fprintf(w, "  always: %s\n      source: %s (%s)\n", a.Text, a.Source, a.Section)
+					wrap(w, "  always: ", "      ", a.Text+src.cite(a.Source, a.Section, ""))
 				}
 			}
 		}
@@ -253,7 +312,7 @@ func (r *Report) printKept(w io.Writer, e *Engine, decl Declarations) {
 	}
 }
 
-func (r *Report) printFindings(w io.Writer, e *Engine, decl Declarations) {
+func (r *Report) printFindings(w io.Writer, e *Engine, decl Declarations, src *sources) {
 	groups := map[string]*group{}
 	var order []*group
 	for _, res := range r.Results {
@@ -318,21 +377,18 @@ func (r *Report) printFindings(w io.Writer, e *Engine, decl Declarations) {
 		if g.count > len(g.lines) {
 			more = fmt.Sprintf(" and %d more", g.count-len(g.lines))
 		}
-		fmt.Fprintf(w, "  %-7s %s — %s, %s %s%s\n", strings.ToUpper(g.f.Verdict), g.f.ID,
-			plural(g.count, "request", "requests"), r.Unit, strings.Join(nums, ", "), more)
-		fmt.Fprintf(w, "          %s\n", g.f.Reason)
+		fmt.Fprintf(w, "  %-7s %s — %s, %s %s%s%s\n", strings.ToUpper(g.f.Verdict), g.f.ID,
+			plural(g.count, "request", "requests"), r.Unit, strings.Join(nums, ", "), more, src.cite(g.f.Source, g.f.Section, g.f.Checked))
+		wrap(w, "          ", "          ", g.f.Reason)
 		if len(g.wheres) > 0 {
 			more := ""
 			if len(g.wheres) == maxWheresShown {
 				more = "; --json lists more"
 			}
-			fmt.Fprintf(w, "          where: %s%s\n", strings.Join(g.wheres, "; "), more)
+			wrap(w, "          where: ", "          ", strings.Join(g.wheres, "; ")+more)
 		}
 		if g.f.Action != "" {
-			fmt.Fprintf(w, "          provider: %s\n", g.f.Action)
-		}
-		if g.f.Source != "" {
-			fmt.Fprintf(w, "          source: %s (%s), checked %s\n", g.f.Source, g.f.Section, g.f.Checked)
+			wrap(w, "          provider: ", "          ", g.f.Action)
 		}
 	}
 }
