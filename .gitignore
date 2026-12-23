@@ -1,0 +1,3 @@
+/retaincheck
+# Recordings hold API keys and prompts. Never commit one.
+*.har

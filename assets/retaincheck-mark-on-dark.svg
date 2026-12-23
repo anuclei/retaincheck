@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 472 472" role="img" aria-labelledby="title">
+  <title id="title">retaincheck</title>
+  <g id="mark" transform="translate(65 92)" fill="#FAFAF7">
+    <path d="M0 80V68C0 28 66 0 150 0C194 0 234 8 262.5 23.5L226.5 59.5C204 52 178 49 150 49C103 49 65 59 52 71C58 79 77 86 96 90L152 146C65 146 0 117 0 80Z"/>
+    <path d="M0 123C30 149 86 165 150 165H171L182 176Q202 196 222 176L300 98V155C300 195 234 221 150 221C66 221 0 195 0 155Z"/>
+    <path d="M0 198C30 224 86 240 150 240C214 240 270 224 300 198V236C300 276 234 304 150 304C66 304 0 276 0 236Z"/>
+    <path fill="#FF6825" d="M126.5 100.5L163.5 63.5L202 102L320 -16L357 21L212 166Q202 176 192 166Z"/>
+  </g>
+</svg>

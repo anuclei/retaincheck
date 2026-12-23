@@ -1,0 +1,310 @@
+{
+  "id": "anthropic-api",
+  "title": "Anthropic, Claude API (direct)",
+  "api": "Claude API",
+  "hosts": [
+    "api.anthropic.com"
+  ],
+  "checked": "2026-12-23",
+  "standard": "standard",
+  "arrangements": {
+    "standard": "Standard commercial terms, which is what an organization has unless Anthropic has approved something else. API inputs and outputs are deleted within 30 days.",
+    "legacy-zdr": "Legacy zero data retention, enabled by Anthropic for the organization. Not EFS ZDR and not HIPAA readiness, which have their own terms and are not covered by this pack."
+  },
+  "facts": {
+    "workspace-retention": {
+      "about": "Whether the workspace these requests came from has 30-day retention switched on (Console, Data retention). The setting is per workspace and covers every model used there.",
+      "values": {
+        "zdr": "30-day retention is off; the workspace keeps Legacy ZDR",
+        "30-day": "30-day (standard) retention is on for this workspace"
+      }
+    },
+    "covered-model-access": {
+      "about": "Whether Anthropic has confirmed that the organization may use Covered Models under Legacy ZDR without retention.",
+      "values": {
+        "none": "no confirmation or authorization",
+        "opus-5-6": "confirmed eligible for Claude Opus 5.6 only",
+        "all": "also expressly authorized for the listed Claude Fable and Claude Mythos models"
+      }
+    }
+  },
+  "headers": [
+    {
+      "name": "anthropic-beta",
+      "split": ",",
+      "vocab": "beta_tokens"
+    }
+  ],
+  "vocab": {
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
+      "claude-fable-5-2",
+      "claude-mythos-5-2",
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5",
+      "claude-fable-5-1",
+      "claude-opus-5-5",
+      "claude-mythos-5-1",
+      "claude-sonnet-5",
+      "claude-fable-5",
+      "claude-mythos-5",
+      "claude-opus-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-4-6",
+      "claude-sonnet-4-6",
+      "claude-haiku-4-5",
+      "claude-haiku-4-5-20251001",
+      "claude-opus-4-5",
+      "claude-opus-4-5-20251101"
+    ],
+    "tool_types": [
+      "custom",
+      "bash_20250124",
+      "text_editor_20250728",
+      "text_editor_20250429",
+      "text_editor_20250124",
+      "memory_20250818",
+      "computer_toolset_20260801",
+      "computer_20251124",
+      "computer_20250124",
+      "browser_toolset_20260801",
+      "wait_20261101",
+      "advisor_20260301",
+      "tool_search_tool_regex_20251119",
+      "tool_search_tool_bm25_20251119",
+      "tool_search_tool_regex",
+      "tool_search_tool_bm25",
+      "web_search_20250305",
+      "web_search_20260209",
+      "web_search_20260318",
+      "web_fetch_20250910",
+      "web_fetch_20260209",
+      "web_fetch_20260309",
+      "web_fetch_20260318",
+      "code_execution_20250522",
+      "code_execution_20250825",
+      "code_execution_20260120",
+      "code_execution_20260521",
+      "mcp_toolset"
+    ],
+    "beta_tokens": [
+      "context-management-2025-06-27",
+      "managed-agents-2026-04-01",
+      "mcp-tunnels-2026-06-22",
+      "mcp-client-2026-11-21",
+      "mcp-client-2026-09-15",
+      "mcp-client-2025-11-20",
+      "advisor-tool-2026-03-01",
+      "computer-use-2025-11-24",
+      "computer-use-2025-01-24",
+      "files-api-2025-04-14",
+      "skills-2025-10-02",
+      "fast-mode-2026-02-01",
+      "output-300k-2026-03-24",
+      "fine-grained-tool-streaming-2025-05-14",
+      "thinking-display-titles-2026-12-01"
+    ]
+  },
+  "endpoints": [
+    {
+      "id": "messages",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/messages",
+      "body": "json",
+      "fields": [
+        "max_tokens",
+        "messages",
+        "model",
+        "cache_control",
+        "container",
+        "diagnostics",
+        "inference_geo",
+        "metadata",
+        "output_config",
+        "service_tier",
+        "speed",
+        "stop_sequences",
+        "stream",
+        "system",
+        "thinking",
+        "tool_choice",
+        "tools",
+        "mcp_servers",
+        "thread",
+        "context_management"
+      ],
+      "model": {
+        "path": "model",
+        "vocab": "models"
+      },
+      "values": [
+        {
+          "array": "tools",
+          "key": "type",
+          "vocab": "tool_types",
+          "missing_ok": true
+        }
+      ]
+    },
+    {
+      "id": "count-tokens",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/messages/count_tokens",
+      "body": "json",
+      "fields": [
+        "messages",
+        "model",
+        "cache_control",
+        "output_config",
+        "system",
+        "thinking",
+        "tool_choice",
+        "tools",
+        "mcp_servers",
+        "context_management"
+      ],
+      "model": {
+        "path": "model",
+        "vocab": "models"
+      },
+      "values": [
+        {
+          "array": "tools",
+          "key": "type",
+          "vocab": "tool_types",
+          "missing_ok": true
+        }
+      ]
+    },
+    {
+      "id": "message-batches",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/messages/batches/**",
+      "body": "opaque"
+    },
+    {
+      "id": "files",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/files/**",
+      "body": "opaque"
+    },
+    {
+      "id": "skills",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/skills/**",
+      "body": "opaque"
+    },
+    {
+      "id": "mcp-tunnels",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/tunnels/**",
+      "body": "opaque"
+    },
+    {
+      "id": "managed-agents",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/agents/**",
+      "body": "opaque"
+    },
+    {
+      "id": "managed-agent-sessions",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/sessions/**",
+      "body": "opaque"
+    },
+    {
+      "id": "managed-agent-environments",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/environments/**",
+      "body": "opaque"
+    },
+    {
+      "id": "user-profiles",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/user_profiles/**",
+      "body": "opaque"
+    }
+  ],
+  "always": [
+    {
+      "text": "Content that Anthropic's automated trust and safety systems flag can be kept for up to 2 years, and its classification scores for up to 7 years. Data can also be kept longer where the law requires it.",
+      "source": {
+        "url": "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
+        "section": "Usage Policy Violations"
+      }
+    },
+    {
+      "text": "Feedback and bug reports you submit are kept for 5 years.",
+      "source": {
+        "url": "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
+        "section": "Feedback Data"
+      }
+    },
+    {
+      "text": "Retained data is not used to train models without your express permission.",
+      "source": {
+        "url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "section": "How Anthropic approaches data retention"
+      }
+    }
+  ],
+  "rules": [
+    {"id": "anthropic.zdr.messages", "arrangement": "legacy-zdr", "endpoints": ["messages"], "verdict": "ok", "action": "none", "reason": "The Messages API is covered for the features this pack lists as eligible.", "kept": {"what": "prompts and outputs", "period": "not kept after the response", "days": 0}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "What Legacy ZDR covers"}},
+    {"id": "anthropic.zdr.count-tokens", "arrangement": "legacy-zdr", "endpoints": ["count-tokens"], "verdict": "ok", "action": "none", "reason": "Token counting is covered.", "kept": {"what": "prompts and outputs", "period": "not kept after the response", "days": 0}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "What Legacy ZDR covers"}},
+    {"id": "anthropic.zdr.message-batches", "arrangement": "legacy-zdr", "endpoints": ["message-batches"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "The Message Batches API stores batch jobs (the page gives 29 days); it is not eligible, and the request is not blocked.", "kept": {"what": "batch requests and results", "period": "29 days", "days": 29, "stop": "Send the requests through the Messages API instead of as a batch."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Batch processing"}},
+    {"id": "anthropic.zdr.files", "arrangement": "legacy-zdr", "endpoints": ["files"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "The Files API keeps files until they are deleted or expire; it is not eligible, and the request is not blocked.", "kept": {"what": "uploaded files", "period": "until you delete them or they expire", "days": 0, "open_ended": true, "stop": "Delete files with the Files API, or send documents inline in the message."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Files API"}},
+    {"id": "anthropic.zdr.skills", "arrangement": "legacy-zdr", "endpoints": ["skills"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Agent Skills data is kept under the standard policy; the Skills API is not eligible.", "kept": {"what": "Agent Skills data", "period": "under the standard policy, within 30 days", "days": 30, "stop": "Do not upload or load Agent Skills."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Agent Skills"}},
+    {"id": "anthropic.zdr.skills-in-request", "arrangement": "legacy-zdr", "endpoints": ["messages"], "match": {"nonempty": "container.skills"}, "verdict": "outside", "action": "retains", "reason": "The request loads Agent Skills into a container; Skills are not eligible and their data is kept under the standard policy.", "kept": {"what": "Agent Skills data", "period": "under the standard policy, within 30 days", "days": 30, "stop": "Do not upload or load Agent Skills."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Agent Skills"}},
+    {"id": "anthropic.zdr.code-execution", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "match": {"elem": {"path": "tools", "where": {"in": {"path": "type", "values": ["code_execution_20250522", "code_execution_20250825", "code_execution_20260120", "code_execution_20260521"]}}}}, "verdict": "outside", "action": "retains", "reason": "The request enables the code execution tool, which also covers programmatic tool calling; container data is kept for up to 30 days.", "kept": {"what": "code execution container data", "period": "up to 30 days", "days": 30, "stop": "Leave the code execution tool out of the request."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Code execution tool and Programmatic tool calling"}},
+    {"id": "anthropic.zdr.mcp-connector", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "match": {"any": [{"nonempty": "mcp_servers"}, {"elem": {"path": "tools", "where": {"in": {"path": "type", "values": ["mcp_toolset"]}}}}]}, "verdict": "outside", "action": "retains", "reason": "The request uses the MCP connector, whose data is kept under the standard policy; the MCP server is also a third party with its own retention.", "kept": {"what": "data handled by the MCP connector", "period": "under the standard policy, within 30 days", "days": 30, "stop": "Call MCP servers from your own code instead of through the connector."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, MCP connector"}},
+    {"id": "anthropic.zdr.web-dynamic-filtering", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "match": {"elem": {"path": "tools", "where": {"all": [{"any": [{"in": {"path": "type", "values": ["web_search_20260209", "web_search_20260318", "web_fetch_20260209", "web_fetch_20260309", "web_fetch_20260318"]}}, {"version_ge": {"path": "type", "prefix": "web_search_", "min": 20260209}}, {"version_ge": {"path": "type", "prefix": "web_fetch_", "min": 20260209}}]}, {"not": {"eq": {"path": "allowed_callers", "value": ["direct"]}}}]}}}, "verdict": "outside", "action": "retains", "reason": "A web search or web fetch tool of version 20260209 or later is not eligible unless allowed_callers is exactly [\"direct\"]. Left out, these versions default to dynamic filtering, which runs on code execution.", "kept": {"what": "code execution container data", "period": "up to 30 days", "days": 30, "stop": "Set \"allowed_callers\": [\"direct\"] on the tool, or use web_search_20250305 or web_fetch_20250910."}, "source": {"url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools", "section": "ZDR and allowed_callers"}},
+    {"id": "anthropic.zdr.message-threads", "arrangement": "legacy-zdr", "endpoints": ["messages"], "match": {"exists": "thread"}, "verdict": "outside", "action": "retains", "reason": "Message threads are not eligible: thread contents are held in memory for up to an hour after last use. The page says the API blocks some thread requests under this arrangement with a 400, without saying which.", "kept": {"what": "thread contents, in memory only", "period": "up to 1 hour after last use", "days": 1, "stop": "Send the full conversation without the thread field."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Message threads"}},
+    {"id": "anthropic.zdr.mcp-tunnels", "arrangement": "legacy-zdr", "endpoints": ["mcp-tunnels"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "MCP tunnels are not eligible.", "kept": {"what": "MCP tunnel data", "period": "no period stated", "days": 0, "open_ended": true}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, MCP tunnels"}},
+    {"id": "anthropic.zdr.managed-agents", "arrangement": "legacy-zdr", "endpoints": ["managed-agents", "managed-agent-sessions", "managed-agent-environments"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Claude Managed Agents are stateful: session transcripts persist until deleted. Not eligible, except self-hosted Managed Agents, which a request cannot show.", "kept": {"what": "session transcripts", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete sessions when they are done, or self-host Managed Agents."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Managed Agents features"}},
+    {"id": "anthropic.zdr.user-profiles", "arrangement": "legacy-zdr", "endpoints": ["user-profiles"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "User profile data is kept under the standard policy until the profile is deleted. Profiles are metadata and hold no prompts or outputs.", "kept": {"what": "profile data about your end customers", "period": "until you delete the profile", "days": 0, "open_ended": true, "stop": "Delete profiles you no longer need."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, User profiles"}},
+    {"id": "anthropic.zdr.structured-outputs", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "match": {"any": [{"exists": "output_config.format"}, {"elem": {"path": "tools", "where": {"eq": {"path": "strict", "value": true}}}}]}, "verdict": "note", "action": "none", "reason": "Eligible with a qualification: prompts and outputs are not stored, but the JSON schema is cached for up to 24 hours after last use. This applies to output formats and to strict tools.", "kept": {"what": "the JSON schema, not prompts or outputs", "period": "up to 24 hours after last use", "days": 1}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Structured outputs"}},
+    {"id": "anthropic.zdr.cache-diagnostics", "arrangement": "legacy-zdr", "endpoints": ["messages"], "match": {"exists": "diagnostics"}, "verdict": "note", "action": "none", "reason": "Eligible with a qualification: a fingerprint of hashes and token-count estimates is kept briefly to compare with the next request.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Cache diagnostics"}},
+    {"id": "anthropic.zdr.workspace-retention-on", "arrangement": "legacy-zdr", "when": {"workspace-retention": ["30-day"]}, "verdict": "outside", "action": "retains", "reason": "You declared that this workspace has 30-day retention switched on. The setting covers the workspace's requests to every model, so none of them are under zero data retention.", "kept": {"what": "prompts and outputs", "period": "up to 30 days", "days": 30, "stop": "Switch the workspace back to zero data retention in the Console, or send these requests from another workspace."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Enable 30-day retention for a workspace"}},
+    {"id": "anthropic.zdr.workspace-retention-undeclared", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "when": {"workspace-retention": [""]}, "verdict": "unknown", "action": "none", "reason": "An organization with Legacy ZDR can switch on 30-day retention for one workspace, and the setting then covers every model used there. Declare the workspace-retention fact to say whether these requests came from such a workspace.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Enable 30-day retention for a workspace"}},
+    {"id": "anthropic.zdr.covered-model-access-undeclared", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "when": {"workspace-retention": ["zdr"], "covered-model-access": [""]}, "match": {"in": {"path": "model", "values": ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1", "claude-mythos-5", "claude-opus-5-6"]}}, "verdict": "unknown", "action": "none", "reason": "This model requires 30-day retention unless the organization qualifies to use it without. Declare the covered-model-access fact to say what Anthropic has confirmed.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Model-specific data retention requirements"}},
+    {"id": "anthropic.zdr.opus-5-6-not-eligible", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "when": {"workspace-retention": ["zdr"], "covered-model-access": ["none"]}, "match": {"in": {"path": "model", "values": ["claude-opus-5-6"]}}, "verdict": "blocked", "action": "refuses", "reason": "Claude Opus 5.6 requires 30-day retention, and you declared neither retention nor eligibility. The API returns a 400 invalid_request_error.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Model-specific data retention requirements"}},
+    {"id": "anthropic.zdr.fable-mythos-not-authorized", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "when": {"workspace-retention": ["zdr"], "covered-model-access": ["none", "opus-5-6"]}, "match": {"in": {"path": "model", "values": ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1", "claude-mythos-5"]}}, "verdict": "blocked", "action": "refuses", "reason": "The listed Claude Fable and Claude Mythos models are not available under Legacy ZDR unless expressly authorized, which you did not declare. The API returns a 400 invalid_request_error, or a 404 not_found_error for Mythos models.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Model-specific data retention requirements"}},
+    {"id": "anthropic.zdr.covered-model-by-declaration", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "when": {"workspace-retention": ["zdr"], "covered-model-access": ["opus-5-6", "all"]}, "match": {"in": {"path": "model", "values": ["claude-opus-5-6"]}}, "verdict": "note", "action": "none", "reason": "Claude Opus 5.6 is treated as eligible only because you declared that Anthropic confirmed it. No request shows that.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Use Claude Opus 5.6 under Legacy ZDR"}},
+    {"id": "anthropic.zdr.fable-mythos-by-declaration", "arrangement": "legacy-zdr", "endpoints": ["messages", "count-tokens"], "when": {"workspace-retention": ["zdr"], "covered-model-access": ["all"]}, "match": {"in": {"path": "model", "values": ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1", "claude-mythos-5"]}}, "verdict": "note", "action": "none", "reason": "This model is treated as eligible only because you declared that Anthropic expressly authorized it. No request shows that.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Model-specific data retention requirements"}},
+    {"id": "anthropic.zdr.reads-send-no-content", "arrangement": "legacy-zdr", "endpoints": ["message-batches", "files", "skills", "mcp-tunnels", "managed-agents", "managed-agent-sessions", "managed-agent-environments", "user-profiles"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets eligibility by feature, not by HTTP method.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility"}},
+    {"id": "anthropic.zdr.stored-objects-in-use", "arrangement": "legacy-zdr", "endpoints": ["message-batches", "files", "skills", "mcp-tunnels", "managed-agents", "managed-agent-sessions", "managed-agent-environments", "user-profiles"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes objects the provider stores, so a feature outside the arrangement is in use. The request that created them is what put data outside it; if that request was not recorded, this scan did not see it.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility"}},
+    {"id": "anthropic.standard.messages", "arrangement": "standard", "endpoints": ["messages", "count-tokens"], "verdict": "ok", "action": "retains", "reason": "Under standard terms Anthropic deletes API inputs and outputs within 30 days of receiving or generating them.", "kept": {"what": "prompts and outputs", "period": "up to 30 days", "days": 30, "stop": "A zero data retention agreement removes this. It needs Anthropic's approval: Console, Data retention, Apply for ZDR."}, "source": {"url": "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data", "section": "Standard Retention Timeframe"}},
+    {"id": "anthropic.standard.message-batches", "arrangement": "standard", "endpoints": ["message-batches"], "methods": ["POST", "PUT", "PATCH"], "verdict": "ok", "action": "retains", "reason": "Batch requests and results are stored so the results can be fetched later; the page gives 29 days.", "kept": {"what": "batch requests and results", "period": "29 days", "days": 29}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Batch processing"}},
+    {"id": "anthropic.standard.skills", "arrangement": "standard", "endpoints": ["skills"], "methods": ["POST", "PUT", "PATCH"], "verdict": "ok", "action": "retains", "reason": "Agent Skills data is kept under the standard policy.", "kept": {"what": "Agent Skills data", "period": "under the standard policy, within 30 days", "days": 30}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Agent Skills"}},
+    {"id": "anthropic.standard.files", "arrangement": "standard", "endpoints": ["files"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Uploaded files are not deleted after 30 days like other inputs. They stay until you delete them or they reach an expiry you set.", "kept": {"what": "uploaded files", "period": "until you delete them or they expire", "days": 0, "open_ended": true, "stop": "Delete files with the Files API, or send documents inline in the message."}, "source": {"url": "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data", "section": "Standard Retention Timeframe"}},
+    {"id": "anthropic.standard.managed-agents", "arrangement": "standard", "endpoints": ["managed-agents", "managed-agent-sessions", "managed-agent-environments"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Claude Managed Agents are stateful: session transcripts persist until you delete them, beyond the 30-day standard.", "kept": {"what": "session transcripts", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete sessions when they are done, or self-host Managed Agents."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, Managed Agents features"}},
+    {"id": "anthropic.standard.user-profiles", "arrangement": "standard", "endpoints": ["user-profiles"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Profile data is kept until you delete the profile. Profiles describe your end customers and hold no prompts or outputs.", "kept": {"what": "profile data about your end customers", "period": "until you delete the profile", "days": 0, "open_ended": true, "stop": "Delete profiles you no longer need."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, User profiles"}},
+    {"id": "anthropic.standard.mcp-connector", "arrangement": "standard", "endpoints": ["messages", "count-tokens"], "match": {"any": [{"nonempty": "mcp_servers"}, {"elem": {"path": "tools", "where": {"in": {"path": "type", "values": ["mcp_toolset"]}}}}]}, "verdict": "outside", "action": "may-retain", "reason": "The request connects an MCP server. What it sends there is held by that server's operator under their own terms, which Anthropic's retention policy does not cover.", "kept": {"what": "whatever the request sends to the MCP server", "period": "set by that server's operator", "days": 0, "open_ended": true, "holder": "the MCP server's operator", "stop": "Read that server's retention terms, or do not connect it."}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "What Legacy ZDR does not cover, Third-party integrations"}},
+    {"id": "anthropic.standard.mcp-tunnels", "arrangement": "standard", "endpoints": ["mcp-tunnels"], "methods": ["POST", "PUT", "PATCH"], "verdict": "unknown", "action": "unstated", "reason": "MCP tunnels are a research preview and the page gives no retention period for them.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility, MCP tunnels"}},
+    {"id": "anthropic.standard.covered-model", "arrangement": "standard", "endpoints": ["messages", "count-tokens"], "match": {"in": {"path": "model", "values": ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1", "claude-mythos-5", "claude-opus-5-6"]}}, "verdict": "note", "action": "none", "reason": "This is a Covered Model. Anthropic requires 30-day retention and limited review of its data for safety work, and that cannot be switched off without qualifying for an exception.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Model-specific data retention requirements"}},
+    {"id": "anthropic.standard.reads-send-no-content", "arrangement": "standard", "endpoints": ["message-batches", "files", "skills", "mcp-tunnels", "managed-agents", "managed-agent-sessions", "managed-agent-environments", "user-profiles"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility"}},
+    {"id": "anthropic.standard.stored-objects-in-use", "arrangement": "standard", "endpoints": ["message-batches", "files", "skills", "mcp-tunnels", "managed-agents", "managed-agent-sessions", "managed-agent-environments", "user-profiles"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it.", "source": {"url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "section": "Feature eligibility"}}
+  ]
+}

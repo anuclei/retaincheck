@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # 09:00 UTC on the 1st and 15th: notice when the rules need re-checking.
+    - cron: "0 9 1,15 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test ./...
+
+  rules-are-fresh:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      # Fails when any rule has gone 35 days without being re-read against
+      # its source. See CONTRIBUTING.md, "Re-check the rules".
+      - run: go run . rules --max-age 35 > /dev/null
