@@ -86,6 +86,8 @@ a compliance finding.
 |---|---|---|---|
 | `api.anthropic.com` | Claude API, direct | `standard`, `legacy-zdr` | 2026-12-23 |
 | `api.openai.com` | OpenAI platform API, direct | `standard`, `zdr` | 2026-12-23 |
+| `api.typesafe.ai` | TypeSafe System One API, direct | `standard`, `zdr` | 2026-12-23 |
+| `api.us.typesafe.ai` | The same, processed in the United States only | `standard`, `zdr` | 2026-12-23 |
 
 That is the whole list. Every other host is reported as `unknown`, including:
 
@@ -94,7 +96,7 @@ That is the whole list. Every other host is reported as `unknown`, including:
 - gateways and proxies, where the upstream provider's terms may also apply;
 - self-hosted models, where there is no provider arrangement to check.
 
-Other arrangements at these two providers (Anthropic's EFS ZDR and HIPAA
+Other arrangements at these providers (Anthropic's EFS ZDR and HIPAA
 readiness; OpenAI's Modified Abuse Monitoring and its Private Safety
 Processing variants) have different terms and are not covered.
 
@@ -103,8 +105,8 @@ Processing variants) have different terms and are not covered.
 Almost certainly `standard`. Zero data retention needs the provider's approval
 and is something you would have asked for.
 
-No API request or response says which arrangement applies, at either provider.
-To check:
+No API request or response says which arrangement applies, at any of these
+providers. To check:
 
 - **Anthropic:** in the Claude Console, open Data controls, then Data
   retention. An organization on standard terms shows "30-day retention" and an
@@ -113,6 +115,8 @@ To check:
   OpenAI's documentation says the data retention tab appears only after it has
   approved the organization for Zero Data Retention or Modified Abuse
   Monitoring.
+- **TypeSafe:** zero data retention is enabled for an account by TypeSafe,
+  on request. Its pages do not say where the console shows the setting.
 
 The tool never guesses this. You say it, with `--standard` or `--declare`, and
 a host with neither is `unknown`.
@@ -183,8 +187,8 @@ deletes stored objects is `ok` with a note: it sends nothing new, but it shows
 the feature is in use. Treating reads this way is our reading; the providers
 set retention by feature, not by HTTP method.
 
-Listing or retrieving models (`GET /v1/models`) is `ok` at both providers.
-This is also our reading, and it rests on less: neither provider's retention
+Listing or retrieving models (`GET /v1/models`) is `ok` at every provider.
+This is also our reading, and it rests on less: no provider's retention
 page mentions that endpoint. The API references document no request body for
 it, so there is no prompt or other content to keep.
 
@@ -265,7 +269,8 @@ rejected the call, which is why the report carries the note about a recorded
 error; the request is judged as sent, and the finding is what a real call
 would get.
 
-A client that does not read those two variables is not recorded. The script
+A client that does not read those two variables is not recorded, and the
+script does not sit in front of TypeSafe's hosts at all. The script
 says so when it records nothing; set that client's base URL yourself, as
 below.
 
@@ -391,16 +396,25 @@ error is still judged as sent.
   hosted tools. Those are reported as "no period stated" or `unknown`, not
   guessed.
 - **The model is not checked on OpenAI's endpoints**, because OpenAI's page
-  sets retention by endpoint, not by model.
+  sets retention by endpoint, not by model. The same goes for TypeSafe.
+- **TypeSafe on default terms is always `outside`.** Its agreements give the
+  retention period as the term of your agreement, not a number of days, so
+  no request can be `ok` unless zero data retention is enabled for the
+  account. The only description of what that covers is in TypeSafe's privacy
+  policy, which says it does not govern business customers' inputs; the rule
+  says so. A multipart request (images sent as file parts) is `unknown`,
+  because the tool reads JSON bodies only.
 - **Not covered at all:** WebSocket traffic such as realtime sessions, what a
   gateway sent upstream, and Anthropic's rejection of browser (cross-origin)
   calls from ZDR organizations.
 - **What was tested against a live API.** With an Anthropic organization on
   standard terms: that the tool recognizes what the API accepts and calls
   `unknown` what the API rejects, on a small set of requests. Not tested: the
-  `blocked` rules, which need an organization under Legacy ZDR, and anything
-  at OpenAI. Rules about how long data is kept cannot be tested from outside
-  at all.
+  `blocked` rules, which need an organization under Legacy ZDR. With an
+  OpenAI project and a TypeSafe account on default terms: the same, on a
+  smaller set of requests. Nothing was tested under any zero data retention
+  arrangement. Rules about how long data is kept cannot be tested from
+  outside at all.
 - The whole report is held in memory. A line longer than `--max-line-bytes`
   (16 MiB by default) is reported as `unknown` and skipped. A HAR file is read
   whole and may be at most 1 GiB.

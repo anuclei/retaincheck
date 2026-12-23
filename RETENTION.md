@@ -139,3 +139,31 @@ Zero Data Retention, approved by OpenAI and set for the organization or the proj
 | `openai.zdr.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: OpenAI's data controls page does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Retrieve model](https://developers.openai.com/api/reference/resources/models) | 2026-12-23 |
 | `openai.zdr.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets eligibility by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.zdr.stored-objects-in-use` | note | This request reads or deletes objects the provider stores, so a feature outside the arrangement is in use. The request that created them is what put data outside it; if that request was not recorded, this scan did not see it. |  |  |  | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
+
+## TypeSafe, System One API (direct)
+
+Host: `api.typesafe.ai`, `api.us.typesafe.ai`. Rules last checked 2026-12-23.
+
+Whatever the arrangement:
+
+- Specific inputs or outputs can be preserved, even under zero data retention, to investigate suspected abuse that automated systems flag, or to comply with law. No period is stated. ([Retention](https://typesafe.ai/legal/privacy-policy))
+- Information about requests that does not include their content, such as timestamps, request identifiers and the model used, is retained, along with automated determinations that a request may break the Acceptable Use Policy. No period is stated. ([Retention](https://typesafe.ai/legal/privacy-policy))
+- The personal data in what you send is not used to train, fine-tune or otherwise modify model weights without your consent. ([2.7. No Training](https://typesafe.ai/legal/data-processing))
+
+### Declared as `standard`
+
+Default terms under TypeSafe's Master Customer Agreement and Data Processing Addendum, which is what an account has unless TypeSafe has enabled zero data retention for it. No retention period in days is stated.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `typesafe.standard.systemone` | outside | Without zero data retention, the Data Processing Addendum gives the retention period for the personal data in what you send as the term of your agreement, not a number of days. After the agreement ends, TypeSafe deletes or returns it within 30 days of a written instruction. The Master Customer Agreement (section 5.3) also lets TypeSafe derive telemetry from inputs and outputs, such as logs, hashes, statistics and classifications, and keep it without restriction. | inputs and outputs | for the term of your agreement; no number of days stated | Ask TypeSafe to enable zero data retention for the account. Its documentation offers it to enterprise customers, through a support request. | [Schedule I, 8. Duration of Processing](https://typesafe.ai/legal/data-processing) | 2026-12-23 |
+| `typesafe.standard.models-send-no-content` | ok | Listing models sends no request body, so there is no input to keep. This is our reading: TypeSafe's legal pages do not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models](https://docs.typesafe.ai/api/list-models) | 2026-12-23 |
+
+### Declared as `zdr`
+
+Zero data retention, enabled by TypeSafe for the account on request. Its documentation offers it to enterprise customers.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `typesafe.zdr.systemone` | ok | With zero data retention enabled for the account, TypeSafe does not store inputs or outputs after it returns the output. The sentence is in the privacy policy, which says it does not govern inputs and outputs processed for business customers; the agreements that do govern them do not describe zero data retention, so this is the only description there is. | inputs and outputs | not kept |  | [Retention](https://typesafe.ai/legal/privacy-policy) | 2026-12-23 |
+| `typesafe.zdr.models-send-no-content` | ok | Listing models sends no request body, so there is no input to keep. This is our reading: TypeSafe's legal pages do not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models](https://docs.typesafe.ai/api/list-models) | 2026-12-23 |

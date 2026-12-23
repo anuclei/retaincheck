@@ -1,0 +1,85 @@
+{
+  "id": "typesafe-api",
+  "title": "TypeSafe, System One API (direct)",
+  "api": "TypeSafe API",
+  "hosts": [
+    "api.typesafe.ai",
+    "api.us.typesafe.ai"
+  ],
+  "checked": "2026-12-23",
+  "standard": "standard",
+  "arrangements": {
+    "standard": "Default terms under TypeSafe's Master Customer Agreement and Data Processing Addendum, which is what an account has unless TypeSafe has enabled zero data retention for it. No retention period in days is stated.",
+    "zdr": "Zero data retention, enabled by TypeSafe for the account on request. Its documentation offers it to enterprise customers."
+  },
+  "headers": [
+    {
+      "name": "typesafe-danger-zone-images",
+      "split": ",",
+      "vocab": "flag_values"
+    },
+    {
+      "name": "typesafe-danger-zone-long-context",
+      "split": ",",
+      "vocab": "flag_values"
+    }
+  ],
+  "vocab": {
+    "flag_values": [
+      "true"
+    ]
+  },
+  "endpoints": [
+    {
+      "id": "systemone",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/systemone",
+      "body": "json",
+      "fields": [
+        "model",
+        "state",
+        "questions",
+        "assets"
+      ]
+    },
+    {
+      "id": "models-list",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/models",
+      "body": "opaque"
+    }
+  ],
+  "always": [
+    {
+      "text": "Specific inputs or outputs can be preserved, even under zero data retention, to investigate suspected abuse that automated systems flag, or to comply with law. No period is stated.",
+      "source": {
+        "url": "https://typesafe.ai/legal/privacy-policy",
+        "section": "Retention"
+      }
+    },
+    {
+      "text": "Information about requests that does not include their content, such as timestamps, request identifiers and the model used, is retained, along with automated determinations that a request may break the Acceptable Use Policy. No period is stated.",
+      "source": {
+        "url": "https://typesafe.ai/legal/privacy-policy",
+        "section": "Retention"
+      }
+    },
+    {
+      "text": "The personal data in what you send is not used to train, fine-tune or otherwise modify model weights without your consent.",
+      "source": {
+        "url": "https://typesafe.ai/legal/data-processing",
+        "section": "2.7. No Training"
+      }
+    }
+  ],
+  "rules": [
+    {"id": "typesafe.zdr.systemone", "arrangement": "zdr", "endpoints": ["systemone"], "verdict": "ok", "action": "none", "reason": "With zero data retention enabled for the account, TypeSafe does not store inputs or outputs after it returns the output. The sentence is in the privacy policy, which says it does not govern inputs and outputs processed for business customers; the agreements that do govern them do not describe zero data retention, so this is the only description there is.", "kept": {"what": "inputs and outputs", "period": "not kept", "days": 0}, "source": {"url": "https://typesafe.ai/legal/privacy-policy", "section": "Retention"}},
+    {"id": "typesafe.zdr.models-send-no-content", "arrangement": "zdr", "endpoints": ["models-list"], "verdict": "ok", "action": "none", "reason": "Listing models sends no request body, so there is no input to keep. This is our reading: TypeSafe's legal pages do not mention this endpoint, and the API reference documents no request body for it.", "kept": {"what": "nothing: the request has no body", "period": "not kept", "days": 0}, "source": {"url": "https://docs.typesafe.ai/api/list-models", "section": "List models"}},
+    {"id": "typesafe.standard.systemone", "arrangement": "standard", "endpoints": ["systemone"], "verdict": "outside", "action": "may-retain", "reason": "Without zero data retention, the Data Processing Addendum gives the retention period for the personal data in what you send as the term of your agreement, not a number of days. After the agreement ends, TypeSafe deletes or returns it within 30 days of a written instruction. The Master Customer Agreement (section 5.3) also lets TypeSafe derive telemetry from inputs and outputs, such as logs, hashes, statistics and classifications, and keep it without restriction.", "kept": {"what": "inputs and outputs", "period": "for the term of your agreement; no number of days stated", "days": 0, "open_ended": true, "stop": "Ask TypeSafe to enable zero data retention for the account. Its documentation offers it to enterprise customers, through a support request."}, "source": {"url": "https://typesafe.ai/legal/data-processing", "section": "Schedule I, 8. Duration of Processing"}},
+    {"id": "typesafe.standard.models-send-no-content", "arrangement": "standard", "endpoints": ["models-list"], "verdict": "ok", "action": "none", "reason": "Listing models sends no request body, so there is no input to keep. This is our reading: TypeSafe's legal pages do not mention this endpoint, and the API reference documents no request body for it.", "kept": {"what": "nothing: the request has no body", "period": "not kept", "days": 0}, "source": {"url": "https://docs.typesafe.ai/api/list-models", "section": "List models"}}
+  ]
+}

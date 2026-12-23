@@ -17,6 +17,7 @@ import (
 const (
 	hostA = "api.anthropic.com"
 	hostO = "api.openai.com"
+	hostT = "api.typesafe.ai"
 )
 
 // ruleCase is one request and what the rule under test must make of it.
@@ -412,11 +413,44 @@ func ruleCases() []ruleCase {
 	// a request for the model list has neither.
 	cs = append(cs, ruleCase{rule: "anthropic.zdr.workspace-retention-on", kind: "near-miss", host: hostA, facts: facts("30-day", "none"),
 		line: env("GET", "https://"+hostA+"/v1/models", ""), want: "ok", lacks: []string{"anthropic.zdr.workspace-retention-on"}})
+	// --- TypeSafe ---
+	sysone := func(host, headers, extra string) string {
+		return fmt.Sprintf(`{"method":"POST","url":"https://%s/v1/systemone","headers":{%s},"body":{"model":"synthetic-model","state":"synthetic","questions":{"q":{"type":"noul","instructions":"synthetic"}}%s}}`, host, headers, extra)
+	}
+	const tz, ts = "typesafe.zdr.systemone", "typesafe.standard.systemone"
+	cs = append(cs,
+		ruleCase{rule: tz, kind: "match", host: hostT, line: sysone(hostT, "", ""), want: "ok", has: []string{tz}},
+		ruleCase{rule: tz, kind: "match", host: "api.us.typesafe.ai", arr: "zdr", line: sysone("api.us.typesafe.ai", "", `,"assets":{}`), want: "ok", has: []string{tz}},
+		ruleCase{rule: tz, kind: "match", host: hostT, line: sysone(hostT, `"TypeSafe-Danger-Zone-Images":"true"`, ""), want: "ok", has: []string{tz}},
+		ruleCase{rule: tz, kind: "near-miss", host: hostT, line: env("POST", "https://"+hostT+"/v1/systemone/synthetic", `{"model":"synthetic-model"}`), want: "unknown",
+			has: []string{engine.EngEndpoint}, lacks: []string{tz}},
+		ruleCase{rule: tz, kind: "near-miss", host: hostT, line: env("GET", "https://"+hostT+"/v1/systemone", ""), want: "unknown", lacks: []string{tz}},
+		// The API rejects a body field it does not list, and so does the pack.
+		ruleCase{rule: tz, kind: "unknown", host: hostT, line: sysone(hostT, "", `,"store":false`), want: "unknown", has: []string{engine.EngField}},
+		ruleCase{rule: tz, kind: "unknown", host: hostT, line: sysone(hostT, `"typesafe-danger-zone-images":"yes"`, ""), want: "unknown", has: []string{engine.EngHeaderToken}},
+		ruleCase{rule: ts, kind: "match", host: hostT, arr: "standard", line: sysone(hostT, "", ""), want: "outside", has: []string{ts}, lacks: []string{tz}},
+		ruleCase{rule: ts, kind: "near-miss", host: hostT, line: sysone(hostT, "", ""), want: "ok", lacks: []string{ts}},
+		ruleCase{rule: ts, kind: "near-miss", host: hostT, arr: "standard", line: env("GET", "https://"+hostT+"/v1/models", ""), want: "ok", lacks: []string{ts}},
+		ruleCase{rule: ts, kind: "unknown", host: hostT, arr: "standard", line: sysone("synthetic.invalid", "", ""), want: "unknown",
+			has: []string{engine.EngNoPack}, lacks: []string{ts}},
+	)
+	for _, arr := range []string{"zdr", "standard"} {
+		rule := "typesafe." + arr + ".models-send-no-content"
+		cs = append(cs,
+			ruleCase{rule: rule, kind: "match", host: hostT, arr: arr, line: env("GET", "https://"+hostT+"/v1/models", ""), want: "ok", has: []string{rule}},
+			// The reference documents the list only: no single-model path.
+			ruleCase{rule: rule, kind: "near-miss", host: hostT, arr: arr, line: env("GET", "https://"+hostT+"/v1/models/synthetic-model", ""), want: "unknown",
+				has: []string{engine.EngEndpoint}, lacks: []string{rule}},
+			ruleCase{rule: rule, kind: "near-miss", host: hostT, arr: arr, line: env("POST", "https://"+hostT+"/v1/models", ""), want: "unknown", lacks: []string{rule}},
+			ruleCase{rule: rule, kind: "unknown", host: hostT, arr: arr, line: env("GET", "https://synthetic.invalid/v1/models", ""), want: "unknown",
+				has: []string{engine.EngNoPack}, lacks: []string{rule}},
+		)
+	}
 	cs = append(cs, standardCases()...)
 	return cs
 }
 
-var arrangementFor = map[string]string{hostA: "legacy-zdr", hostO: "zdr"}
+var arrangementFor = map[string]string{hostA: "legacy-zdr", hostO: "zdr", hostT: "zdr"}
 
 func builtin(t *testing.T) *engine.Engine {
 	t.Helper()
