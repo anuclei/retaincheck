@@ -386,3 +386,109 @@ func TestPackValidation(t *testing.T) {
 		t.Error("two packs claiming the same host and path must be rejected")
 	}
 }
+
+// packC has a response header that reports the arrangement, an endpoint
+// whose provider accepts unlisted fields, and a model name that may be padded.
+const packC = `{
+  "id": "example-c", "title": "Example C", "api": "Example API C", "hosts": ["c.example.test"], "checked": "2026-01-10",
+  "arrangements": {"no-keep": "nothing is kept", "keeps": "kept for a while"}, "standard": "keeps",
+  "arrangement_header": {"name": "x-kept", "values": {"no": "no-keep", "yes": "keeps"}, "source": {"url": "https://example.test/doc", "section": "header"}},
+  "vocab": {"models": ["m-1"]},
+  "endpoints": [
+    {"id": "loose", "methods": ["POST"], "path": "/loose", "body": "json", "fields": ["model"], "unlisted_fields": "accepted", "model": {"path": "model", "vocab": "models", "trim": true}},
+    {"id": "strict", "methods": ["POST"], "path": "/strict", "body": "json", "fields": ["model"], "model": {"path": "model", "vocab": "models"}}
+  ],
+  "rules": [
+    {"id": "c.no-keep", "arrangement": "no-keep", "verdict": "ok", "action": "none", "reason": "r", "kept": {"what": "nothing", "period": "not kept", "days": 0}, "source": {"url": "https://example.test/doc", "section": "s"}},
+    {"id": "c.keeps", "arrangement": "keeps", "verdict": "ok", "action": "retains", "reason": "r", "kept": {"what": "things", "period": "7 days", "days": 7}, "source": {"url": "https://example.test/doc", "section": "s"}}
+  ]
+}`
+
+func TestResponseHeaderUnlistedFieldsAndPaddedModel(t *testing.T) {
+	p, err := LoadPack([]byte(packC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := New([]*Pack{p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const secret = "ZQXSECRET"
+	judge := func(path, body, arr string, respHeaders map[string][]string) Result {
+		r := rec("POST", path, body)
+		r.Host, r.ResponseHeaders = "c.example.test", respHeaders
+		return e.Evaluate(r, Declarations{Arrangement: map[string]string{"c.example.test": arr}})
+	}
+	cases := []struct {
+		name, arr string
+		hdr       map[string][]string
+		verdict   string
+		with      string
+		without   string
+	}{
+		{"no response recorded", "no-keep", nil, "ok", "", EngDeclConfirmed},
+		{"header absent", "no-keep", map[string][]string{"x-other": {"yes"}}, "ok", "", EngDeclContradicted},
+		{"confirmed", "no-keep", map[string][]string{"x-kept": {"no"}}, "ok", EngDeclConfirmed, EngDeclContradicted},
+		{"confirmed, padded and upper case", "keeps", map[string][]string{"x-kept": {" YES "}}, "ok", EngDeclConfirmed, EngDeclContradicted},
+		{"contradicted", "no-keep", map[string][]string{"x-kept": {"yes"}}, "unknown", EngDeclContradicted, EngDeclConfirmed},
+		{"says both", "no-keep", map[string][]string{"x-kept": {"no", "yes"}}, "unknown", EngDeclContradicted, EngDeclConfirmed},
+		{"unlisted value", "no-keep", map[string][]string{"x-kept": {secret}}, "unknown", EngSignalValue, EngDeclConfirmed},
+	}
+	for _, c := range cases {
+		res := judge("/strict", `{"model":"m-1"}`, c.arr, c.hdr)
+		if res.Verdict != c.verdict || (c.with != "" && !has(res, c.with)) || has(res, c.without) {
+			t.Errorf("%s: %+v", c.name, res)
+		}
+		if js, _ := json.Marshal(res); strings.Contains(string(js), secret) {
+			t.Errorf("%s: a response header value reached the result", c.name)
+		}
+	}
+	// A contradiction names the reported arrangement in the pack's own word, and cites the pack's source.
+	res := judge("/strict", `{"model":"m-1"}`, "no-keep", map[string][]string{"x-kept": {"yes"}})
+	for _, f := range res.Findings {
+		if f.ID == EngDeclContradicted && (f.Where != "the response reports: keeps" || f.Section != "header") {
+			t.Errorf("contradiction finding: %+v", f)
+		}
+	}
+
+	// Unlisted fields: noted where the provider accepts them, unknown elsewhere.
+	if res := judge("/loose", `{"model":"m-1","`+secret+`":1}`, "no-keep", nil); res.Verdict != "ok" || !has(res, EngUnlistedField) || has(res, EngField) {
+		t.Errorf("loose endpoint: %+v", res)
+	}
+	if res := judge("/strict", `{"model":"m-1","extra":1}`, "no-keep", nil); res.Verdict != "unknown" || !has(res, EngField) || has(res, EngUnlistedField) {
+		t.Errorf("strict endpoint: %+v", res)
+	}
+	many := `{"model":"m-1"`
+	for i := 0; i < 3*maxFindingsPerKind; i++ {
+		many += `,"f` + strconv.Itoa(i) + `":1`
+	}
+	if res := judge("/loose", many+"}", "no-keep", nil); len(res.Findings) > maxFindingsPerKind+2 {
+		t.Errorf("unlisted-field notes are not capped: %d findings", len(res.Findings))
+	}
+
+	// A padded model name: accepted only where the pack says the provider trims it.
+	if res := judge("/loose", `{"model":" m-1\t"}`, "no-keep", nil); res.Verdict != "ok" || res.Model != "m-1" {
+		t.Errorf("padded model on a trimming endpoint: %+v", res)
+	}
+	if res := judge("/strict", `{"model":" m-1"}`, "no-keep", nil); res.Verdict != "unknown" || !has(res, EngModel) {
+		t.Errorf("padded model on an exact endpoint: %+v", res)
+	}
+	if res := judge("/loose", `{"model":"m -1"}`, "no-keep", nil); !has(res, EngModel) {
+		t.Errorf("white space inside a name is not padding: %+v", res)
+	}
+
+	for name, broken := range map[string]string{
+		"a header value naming no arrangement": strings.Replace(packC, `"yes": "keeps"`, `"yes": "elsewhere"`, 1),
+		"an upper-case header name":            strings.Replace(packC, `"name": "x-kept"`, `"name": "X-Kept"`, 1),
+		"an upper-case header value":           strings.Replace(packC, `{"no": "no-keep"`, `{"No": "no-keep"`, 1),
+		"a header with no source":              strings.Replace(packC, `"section": "header"`, `"section": ""`, 1),
+		"an unknown unlisted_fields setting":   strings.Replace(packC, `"unlisted_fields": "accepted"`, `"unlisted_fields": "ignored"`, 1),
+	} {
+		if broken == packC {
+			t.Fatalf("%s: the fixture was not changed", name)
+		}
+		if _, err := LoadPack([]byte(broken)); err == nil {
+			t.Errorf("a pack with %s must not load", name)
+		}
+	}
+}

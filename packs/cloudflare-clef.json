@@ -1,0 +1,95 @@
+{
+  "id": "cloudflare-clef",
+  "title": "Cloudflare Workers AI, Clef models (direct)",
+  "api": "Workers AI REST API",
+  "hosts": [
+    "api.cloudflare.com"
+  ],
+  "path_prefix": "/client/v4/accounts/",
+  "checked": "2026-12-23",
+  "standard": "standard",
+  "arrangements": {
+    "standard": "Cloudflare's published terms for Workers AI, which apply to every account. There is no separate zero data retention arrangement to ask for: not keeping inputs and outputs is the default commitment."
+  },
+  "vocab": {
+    "clef_model": [
+      "clef"
+    ],
+    "clef_flash_model": [
+      "clef-flash"
+    ]
+  },
+  "endpoints": [
+    {
+      "id": "clef",
+      "methods": [
+        "POST"
+      ],
+      "path": "/client/v4/accounts/{account_id}/ai/run/@cf/cloudflare/clef",
+      "body": "json",
+      "fields": [
+        "model",
+        "state",
+        "questions",
+        "images"
+      ],
+      "model": {
+        "path": "model",
+        "vocab": "clef_model",
+        "trim": true
+      }
+    },
+    {
+      "id": "clef-flash",
+      "methods": [
+        "POST"
+      ],
+      "path": "/client/v4/accounts/{account_id}/ai/run/@cf/cloudflare/clef-flash",
+      "body": "json",
+      "fields": [
+        "model",
+        "state",
+        "questions",
+        "images"
+      ],
+      "model": {
+        "path": "model",
+        "vocab": "clef_flash_model",
+        "trim": true
+      }
+    }
+  ],
+  "always": [
+    {
+      "text": "Operational metadata is retained: account and model identifiers, timestamps, request and response sizes, token counts, latency, request source and status codes. It does not include your content. No period is stated.",
+      "source": {
+        "url": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "section": "Operational metadata"
+      }
+    },
+    {
+      "text": "Content may be analyzed or retained where Cloudflare must do so to meet legal obligations or commitments in its agreements or privacy policy.",
+      "source": {
+        "url": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "section": "Safety, security, and legal exceptions"
+      }
+    },
+    {
+      "text": "Content is stored if you route it through AI Gateway with logging or caching enabled, or write it to a Cloudflare storage service. This tool sees only the request to Workers AI, not those settings.",
+      "source": {
+        "url": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "section": "When a feature stores Customer Content"
+      }
+    },
+    {
+      "text": "Content processed by Workers AI is not used to train AI models.",
+      "source": {
+        "url": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "section": "Our commitments for Customer Content"
+      }
+    }
+  ],
+  "rules": [
+    {"id": "cloudflare.standard.clef", "arrangement": "standard", "endpoints": ["clef", "clef-flash"], "verdict": "ok", "action": "none", "reason": "For a standard inference request that uses no stateful feature, Workers AI does not retain inputs or outputs once they are no longer needed to process the request and deliver the response. Each of these models' pages lists it as a zero data retention model.", "kept": {"what": "inputs and outputs", "period": "not kept after the response is delivered", "days": 0}, "source": {"url": "https://developers.cloudflare.com/workers-ai/platform/data-usage/", "section": "Our commitments for Customer Content"}}
+  ]
+}

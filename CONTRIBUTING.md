@@ -16,6 +16,8 @@ more than any reading of the documentation. In particular:
 
 - a request the tool calls `blocked` that the provider served, or the reverse;
 - a finding of `engine.prediction-contradicted` in your own scan;
+- a finding of `engine.declaration-contradicted` when you are sure of your
+  declaration;
 - behavior under Anthropic Legacy ZDR or OpenAI Zero Data Retention, which the
   maintainers have not been able to test.
 
@@ -56,6 +58,14 @@ To re-check a pack:
   and an input that is unrecognized. `go test` fails without them, and fails
   if removing the rule breaks no test.
 - No provider names in Go code. They belong in `packs/`.
+- Three pack settings loosen or extend the checks, and each needs evidence
+  from the provider, not convenience. `"unlisted_fields": "accepted"` on an
+  endpoint turns an unlisted body field from `unknown` into a note; use it
+  only where the live API has been seen to serve a made-up field name.
+  `"trim": true` on a model ignores white space around the name; use it only
+  where the provider's schema allows that. `arrangement_header` names a
+  response header in which the provider reports the arrangement; it needs
+  the documentation page and section that says so.
 
 ## Add a provider
 

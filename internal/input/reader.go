@@ -157,6 +157,19 @@ func envelope(line int, v *jsonx.Value, opt Options) engine.Record {
 		}
 	}
 
+	// Response headers may be recorded as "response_headers" or
+	// "response.headers", in any form request headers take.
+	for _, path := range []string{"response_headers", "response.headers"} {
+		if hv, ok := v.Lookup(path); ok && hv.Kind != jsonx.Null {
+			h, good := headers(hv)
+			if !good {
+				return stopWith(rec, engine.InBadEnvelope)
+			}
+			rec.ResponseHeaders = h
+			break
+		}
+	}
+
 	if bv, ok := v.Obj["body"]; ok && bv.Kind != jsonx.Null {
 		switch {
 		case bv.Kind == jsonx.String && strings.TrimSpace(bv.S) == "":

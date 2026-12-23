@@ -4,10 +4,13 @@
 #
 #   scripts/record.sh -- python my_app.py
 #
-# It starts a local recording proxy (mitmproxy) in front of each provider,
-# points the command at it through the environment variables the official
-# SDKs read, runs the command, scans what was recorded with retaincheck, and
-# deletes the recording.
+# It starts a local recording proxy (mitmproxy) in front of each provider
+# retaincheck has rules for, points the command at it through the environment
+# variables the official SDKs read, runs the command, scans what was recorded
+# with retaincheck, and deletes the recording.
+#
+# Every proxy's address is also given to the command as RETAINCHECK_URL_<NAME>,
+# for a client whose SDK reads no base-URL variable.
 #
 # The recording holds your API key and your prompts. It is written to a
 # private temporary directory and removed when the script exits, unless you
@@ -20,14 +23,23 @@ Usage: scripts/record.sh [--keep FILE] [--port N] [SCAN FLAGS] -- COMMAND [ARGS.
 
   --keep FILE   keep the recording (a HAR file) instead of deleting it.
                 It contains your API key and your prompts.
-  --port N      first of two local ports to listen on (default 8089)
+  --port N      first of five local ports to listen on (default 8089)
   SCAN FLAGS    passed to "retaincheck scan"; default is --standard.
                 Example: --declare api.anthropic.com=legacy-zdr
                          --fact api.anthropic.com:workspace-retention=zdr
 
-The command is run with ANTHROPIC_BASE_URL and OPENAI_BASE_URL set, which the
-official Anthropic and OpenAI SDKs read. A client that ignores them is not
-recorded; set its base URL yourself to the addresses this script prints.
+One proxy is started for each provider. The command is run with these set:
+
+  provider     set for its SDK        always set
+  Anthropic    ANTHROPIC_BASE_URL     RETAINCHECK_URL_ANTHROPIC
+  OpenAI       OPENAI_BASE_URL        RETAINCHECK_URL_OPENAI
+  Grok         (none reads one)       RETAINCHECK_URL_GROK
+  TypeSafe     TYPESAFE_BASE_URL      RETAINCHECK_URL_TYPESAFE
+  Cloudflare   CLOUDFLARE_BASE_URL    RETAINCHECK_URL_CLOUDFLARE
+
+A client that reads none of these is not recorded: pass it the
+RETAINCHECK_URL_ value as its base URL. The Grok SDKs take a base URL only in
+code, and the Python one speaks gRPC, which this cannot record.
 
 Needs: bash, mitmproxy (mitmdump), and retaincheck (or Go, to run it from
 this repository).
@@ -92,32 +104,55 @@ cleanup() {
 }
 trap cleanup EXIT
 
-port_a="$port"
-port_o=$((port + 1))
-"${mitm[@]}" --listen-host 127.0.0.1 \
-  --mode "reverse:https://api.anthropic.com@$port_a" \
-  --mode "reverse:https://api.openai.com@$port_o" \
+# One line per provider: name, the host to record, the path its SDK expects on
+# the end of a base URL, and the variable that SDK reads (or "-" for none).
+# Plain parallel lists, because the bash macOS ships has no associative arrays.
+names=(ANTHROPIC OPENAI GROK TYPESAFE CLOUDFLARE)
+upstreams=(api.anthropic.com api.openai.com api.grok.com api.typesafe.ai api.cloudflare.com)
+suffixes=("" /v1 /v1 "" /client/v4)
+sdk_vars=(ANTHROPIC_BASE_URL OPENAI_BASE_URL - TYPESAFE_BASE_URL CLOUDFLARE_BASE_URL)
+
+modes=()
+cmd_env=()
+last_port=$((port + ${#names[@]} - 1))
+for i in "${!names[@]}"; do
+  p=$((port + i))
+  url="http://127.0.0.1:$p${suffixes[$i]}"
+  modes+=(--mode "reverse:https://${upstreams[$i]}@$p")
+  cmd_env+=("RETAINCHECK_URL_${names[$i]}=$url")
+  if [ "${sdk_vars[$i]}" != "-" ]; then cmd_env+=("${sdk_vars[$i]}=$url"); fi
+done
+
+"${mitm[@]}" --listen-host 127.0.0.1 "${modes[@]}" \
   --set hardump="$har" -q >"$work/proxy.log" 2>&1 &
 proxy_pid=$!
 
-# Wait until both ports answer, or the proxy has died.
+# Wait until every port answers, or the proxy has died.
 ready=""
 for _ in $(seq 1 60); do
   if ! kill -0 "$proxy_pid" 2>/dev/null; then break; fi
-  if (exec 3<>"/dev/tcp/127.0.0.1/$port_a") 2>/dev/null && (exec 3<>"/dev/tcp/127.0.0.1/$port_o") 2>/dev/null; then
-    ready=yes; break
-  fi
+  ready=yes
+  for i in "${!names[@]}"; do
+    if ! (exec 3<>"/dev/tcp/127.0.0.1/$((port + i))") 2>/dev/null; then ready=""; break; fi
+  done
+  if [ -n "$ready" ]; then break; fi
   sleep 0.5
 done
 if [ -z "$ready" ]; then
-  echo "record.sh: the recording proxy did not start on ports $port_a and $port_o. Its output:" >&2
+  echo "record.sh: the recording proxy did not start on ports $port to $last_port. Its output:" >&2
   sed 's/^/  /' "$work/proxy.log" >&2 || true
   exit 2
 fi
 
-echo "record.sh: recording. Anthropic -> http://127.0.0.1:$port_a   OpenAI -> http://127.0.0.1:$port_o/v1" >&2
+echo "record.sh: recording. Each provider's local address, and the variables set to it:" >&2
+for i in "${!names[@]}"; do
+  also=""
+  if [ "${sdk_vars[$i]}" != "-" ]; then also=", ${sdk_vars[$i]}"; fi
+  printf 'record.sh:   %-18s http://127.0.0.1:%s%-11s RETAINCHECK_URL_%s%s\n' \
+    "${upstreams[$i]}" "$((port + i))" "${suffixes[$i]}" "${names[$i]}" "$also" >&2
+done
 set +e
-ANTHROPIC_BASE_URL="http://127.0.0.1:$port_a" OPENAI_BASE_URL="http://127.0.0.1:$port_o/v1" "$@"
+env "${cmd_env[@]}" "$@"
 cmd_status=$?
 set -e
 echo "record.sh: the command exited with status $cmd_status" >&2
@@ -129,7 +164,7 @@ proxy_pid=""
 
 # No request in the recording means the command never went through the proxy.
 if [ ! -s "$har" ] || ! grep -q '"request"' "$har"; then
-  echo "record.sh: nothing was recorded. The command may not read ANTHROPIC_BASE_URL or OPENAI_BASE_URL; set its base URL to the addresses above." >&2
+  echo "record.sh: nothing was recorded. The command may not read any of the variables above; set its base URL to one of the addresses." >&2
   exit 3
 fi
 

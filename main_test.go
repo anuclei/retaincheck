@@ -450,7 +450,7 @@ func TestStaleRulesWarn(t *testing.T) {
 		t.Errorf("--max-rule-age was not honoured:\n%s", out)
 	}
 	_, rep := jsonReport(t, line)
-	if len(rep.Warnings) != 2 {
+	if len(rep.Warnings) != len(builtin(t).Packs()) {
 		t.Errorf("JSON report should carry one warning per pack, got %v", rep.Warnings)
 	}
 }
@@ -753,7 +753,7 @@ func TestRulesCommand(t *testing.T) {
 	}
 	var packs []engine.Pack
 	code, js, _ := cli("rules", "--json")
-	if err := json.Unmarshal([]byte(js), &packs); code != 0 || err != nil || len(packs) != 2 {
+	if err := json.Unmarshal([]byte(js), &packs); code != 0 || err != nil || len(packs) != len(builtin(t).Packs()) {
 		t.Errorf("rules --json: exit %d, err %v, %d packs", code, err, len(packs))
 	}
 	got := 0

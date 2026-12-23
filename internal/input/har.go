@@ -54,8 +54,9 @@ func ReadHAR(r io.Reader, maxBytes int64, fn func(engine.Record)) error {
 		// A repeated key anywhere in the entry, including a second
 		// "request", makes the whole entry ambiguous.
 		entryDup := entry.Dup
-		// Rebuild the request as an envelope, taking only the four parts
-		// that matter. Cookies, timings and the response are left behind.
+		// Rebuild the request as an envelope, taking only the parts that
+		// matter: four from the request, and the response's status and
+		// headers. Cookies, timings and the response body are left behind.
 		env := &jsonx.Value{Kind: jsonx.Object, Obj: map[string]*jsonx.Value{}, Dup: entryDup}
 		for _, k := range []string{"method", "url", "headers"} {
 			if v, has := req.Obj[k]; has {
@@ -70,6 +71,10 @@ func ReadHAR(r io.Reader, maxBytes int64, fn func(engine.Record)) error {
 		if st, has := entry.Lookup("response.status"); has && st.Kind == jsonx.Number {
 			env.Keys = append(env.Keys, "status")
 			env.Obj["status"] = st
+		}
+		if rh, has := entry.Lookup("response.headers"); has {
+			env.Keys = append(env.Keys, "response_headers")
+			env.Obj["response_headers"] = rh
 		}
 		fn(envelope(line, env, Options{}))
 	}

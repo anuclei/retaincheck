@@ -39,6 +39,18 @@ const (
 	EngContradicted = "engine.prediction-contradicted"
 	// EngRecordedError notes that the provider answered with an error.
 	EngRecordedError = "engine.recorded-error"
+	// EngDeclContradicted is raised when the recorded response itself reports
+	// an arrangement other than the one declared.
+	EngDeclContradicted = "engine.declaration-contradicted"
+	// EngDeclConfirmed notes that the recorded response reports the declared
+	// arrangement.
+	EngDeclConfirmed = "engine.declaration-confirmed"
+	// EngSignalValue is raised when the response header that reports the
+	// arrangement carries a value the pack does not list.
+	EngSignalValue = "engine.unrecognized-arrangement-signal"
+	// EngUnlistedField notes a body field the pack does not list, at an
+	// endpoint whose provider accepts such fields.
+	EngUnlistedField = "engine.unlisted-field"
 )
 
 // maxFindingsPerKind bounds how many unrecognized fields or values are
@@ -70,6 +82,13 @@ var builtinReason = map[string]string{
 		"either the declaration is wrong or the rule is, and if it is the rule please report it",
 	EngRecordedError: "the recorded response was an error, so the provider did not serve this request; " +
 		"it is judged as if it had been sent successfully",
+	EngDeclContradicted: "the recorded response reports a different arrangement from the one declared; the request " +
+		"was judged under the declared one, so its verdict cannot stand. Correct the declaration and scan again",
+	EngDeclConfirmed: "the recorded response reports the arrangement that was declared",
+	EngSignalValue: "the response header in which this provider reports the arrangement carries a value this " +
+		"pack does not list",
+	EngUnlistedField: "a top-level body field is not one this pack lists; this provider accepts fields its " +
+		"reference does not list, so the field is reported here and not judged",
 }
 
 // Record is one recorded request as the reader hands it to the engine.
@@ -96,6 +115,10 @@ type Record struct {
 	// response was recorded. It is the one thing the provider itself says
 	// about a request, so it is used to check the rules, never to excuse one.
 	Status int
+	// ResponseHeaders maps lower-case names to every value recorded on the
+	// response, or is nil when none were. Like Status they are the
+	// provider's own word, and are read only for a header a pack names.
+	ResponseHeaders map[string][]string
 }
 
 // Declarations are what the user states about each host.
@@ -210,6 +233,7 @@ func (e *Engine) Evaluate(rec Record, decl Declarations) Result {
 		return finish(res)
 	}
 	res.Arrangement = arr
+	checkSignal(pack, arr, rec.ResponseHeaders, add)
 
 	var ep *Endpoint
 	for i := range pack.Endpoints {
@@ -308,6 +332,40 @@ func whenHolds(when map[string][]string, facts map[string]string) bool {
 	return true
 }
 
+// checkSignal compares the declared arrangement with the one the provider
+// reports in a response header, when the pack names such a header and the
+// response was recorded with it. Nothing from the header is printed: a
+// finding names an arrangement only by the pack's own word for it.
+func checkSignal(pack *Pack, declared string, headers map[string][]string, add func(Finding)) {
+	sig := pack.Signal
+	if sig == nil {
+		return
+	}
+	vals := headers[sig.Name]
+	if len(vals) == 0 {
+		return
+	}
+	with := func(f Finding) Finding {
+		f.Source, f.Section, f.Checked = sig.Source.URL, sig.Source.Section, pack.Checked
+		return f
+	}
+	confirmed := true
+	for _, raw := range vals {
+		reported, ok := sig.Values[strings.ToLower(strings.TrimSpace(raw))]
+		switch {
+		case !ok:
+			add(with(unknown(EngSignalValue, "")))
+			return
+		case reported != declared:
+			add(with(unknown(EngDeclContradicted, "the response reports: "+reported)))
+			confirmed = false
+		}
+	}
+	if confirmed {
+		add(with(Finding{ID: EngDeclConfirmed, Verdict: VerdictNote, Reason: builtinReason[EngDeclConfirmed]}))
+	}
+}
+
 // checkBody raises a finding for everything in the body the pack cannot
 // judge, and returns the model name when it is one the pack lists.
 func checkBody(pack *Pack, ep *Endpoint, body *jsonx.Value, add func(Finding)) string {
@@ -319,16 +377,31 @@ func checkBody(pack *Pack, ep *Endpoint, body *jsonx.Value, add func(Finding)) s
 	}
 	nField, nValue := 0, 0
 	for i, k := range body.Keys {
-		if !slices.Contains(ep.Fields, k) {
-			capped(EngField, "body field "+strconv.Itoa(i+1), &nField)
+		if slices.Contains(ep.Fields, k) {
+			continue
 		}
+		where := "body field " + strconv.Itoa(i+1)
+		if ep.UnlistedFields == UnlistedAccepted {
+			if nField++; nField <= maxFindingsPerKind {
+				add(Finding{ID: EngUnlistedField, Verdict: VerdictNote, Where: where, Reason: builtinReason[EngUnlistedField]})
+			}
+			continue
+		}
+		capped(EngField, where, &nField)
 	}
 	model := ""
 	if ep.Model != nil {
 		v, ok := body.Lookup(ep.Model.Path)
-		if ok && v.Kind == jsonx.String && slices.Contains(pack.Vocab[ep.Model.Vocab], v.S) {
+		name := ""
+		if ok && v.Kind == jsonx.String {
+			name = v.S
+			if ep.Model.Trim {
+				name = strings.TrimSpace(name)
+			}
+		}
+		if ok && v.Kind == jsonx.String && slices.Contains(pack.Vocab[ep.Model.Vocab], name) {
 			// Safe to name: it is one of the pack's own model names.
-			model = v.S
+			model = name
 		} else {
 			add(unknown(EngModel, ""))
 		}

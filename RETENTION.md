@@ -45,6 +45,7 @@ Legacy zero data retention, enabled by Anthropic for the organization. Not EFS Z
 | `anthropic.zdr.fable-mythos-not-authorized` | blocked | The listed Claude Fable and Claude Mythos models are not available under Legacy ZDR unless expressly authorized, which you did not declare. The API returns a 400 invalid_request_error, or a 404 not_found_error for Mythos models. |  |  |  | [Model-specific data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.zdr.covered-model-by-declaration` | note | Claude Opus 5.6 is treated as eligible only because you declared that Anthropic confirmed it. No request shows that. |  |  |  | [Use Claude Opus 5.6 under Legacy ZDR](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.zdr.fable-mythos-by-declaration` | note | This model is treated as eligible only because you declared that Anthropic expressly authorized it. No request shows that. |  |  |  | [Model-specific data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
+| `anthropic.zdr.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: Anthropic's retention page does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List Models (Get a Model is the next page, api/models/retrieve)](https://platform.claude.com/docs/en/api/models/list) | 2026-12-23 |
 | `anthropic.zdr.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets eligibility by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.zdr.stored-objects-in-use` | note | This request reads or deletes objects the provider stores, so a feature outside the arrangement is in use. The request that created them is what put data outside it; if that request was not recorded, this scan did not see it. |  |  |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 
@@ -63,8 +64,70 @@ Standard commercial terms, which is what an organization has unless Anthropic ha
 | `anthropic.standard.mcp-connector` | outside | The request connects an MCP server. What it sends there is held by that server's operator under their own terms, which Anthropic's retention policy does not cover. | whatever the request sends to the MCP server (held by the MCP server's operator) | set by that server's operator | Read that server's retention terms, or do not connect it. | [What Legacy ZDR does not cover, Third-party integrations](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.standard.mcp-tunnels` | unknown | MCP tunnels are a research preview and the page gives no retention period for them. |  |  |  | [Feature eligibility, MCP tunnels](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.standard.covered-model` | note | This is a Covered Model. Anthropic requires 30-day retention and limited review of its data for safety work, and that cannot be switched off without qualifying for an exception. |  |  |  | [Model-specific data retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
+| `anthropic.standard.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: Anthropic's retention page does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List Models (Get a Model is the next page, api/models/retrieve)](https://platform.claude.com/docs/en/api/models/list) | 2026-12-23 |
 | `anthropic.standard.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.standard.stored-objects-in-use` | note | This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it. |  |  |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
+
+## Cloudflare Workers AI, Clef models (direct)
+
+Host: `api.cloudflare.com`. Rules last checked 2026-12-23.
+
+Whatever the arrangement:
+
+- Operational metadata is retained: account and model identifiers, timestamps, request and response sizes, token counts, latency, request source and status codes. It does not include your content. No period is stated. ([Operational metadata](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+- Content may be analyzed or retained where Cloudflare must do so to meet legal obligations or commitments in its agreements or privacy policy. ([Safety, security, and legal exceptions](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+- Content is stored if you route it through AI Gateway with logging or caching enabled, or write it to a Cloudflare storage service. This tool sees only the request to Workers AI, not those settings. ([When a feature stores Customer Content](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+- Content processed by Workers AI is not used to train AI models. ([Our commitments for Customer Content](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+
+### Declared as `standard`
+
+Cloudflare's published terms for Workers AI, which apply to every account. There is no separate zero data retention arrangement to ask for: not keeping inputs and outputs is the default commitment.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `cloudflare.standard.clef` | ok | For a standard inference request that uses no stateful feature, Workers AI does not retain inputs or outputs once they are no longer needed to process the request and deliver the response. Each of these models' pages lists it as a zero data retention model. | inputs and outputs | not kept after the response is delivered |  | [Our commitments for Customer Content](https://developers.cloudflare.com/workers-ai/platform/data-usage/) | 2026-12-23 |
+
+## Grok API (direct)
+
+Host: `api.grok.com`, `us.api.grok.com`, `api.x.ai`. Rules last checked 2026-12-23.
+
+Whatever the arrangement:
+
+- API inputs and outputs are not used for training without your explicit permission. ([Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security))
+- Administrative events, such as key creation and team changes, stay in the Console audit log under either arrangement. The content of requests and responses does not appear there. ([How to check that ZDR is enabled](https://docs.grok.com/developers/faq/security))
+- A team on a negotiated Enterprise Customer Agreement may have its retention governed by that agreement instead. ([How to enable ZDR](https://docs.grok.com/developers/faq/security))
+
+### Declared as `standard`
+
+Default terms, which is what a team has unless an admin has enabled Zero Data Retention. Requests and responses are stored for 30 days for abuse auditing, and some features keep data for longer.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `grok.standard.requests-stored` | ok | By default all API requests and responses are stored, encrypted at rest, for 30 days for auditing in case of suspected abuse or misuse, and deleted automatically after that. | requests and responses, for abuse auditing | 30 days | A team admin can enable Zero Data Retention in the Console, under Team Settings. It applies to the whole team and switches off the features that store data. | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.responses-stored` | ok | The Responses API stores each response for 30 days, so it can be retrieved or continued, unless the request sets store to false. This request does not. | the response and its input, so it can be retrieved or continued | 30 days | Set "store": false on the request, or delete the response. | [Creating a new model response](https://docs.grok.com/developers/model-capabilities/text/generate-text) | 2026-12-23 |
+| `grok.standard.hosted-tools-unstated` | unknown | The request enables a tool the provider runs or connects to. The pages this pack rests on give no retention for what these tools store, or for what a connected server keeps. |  |  |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.files` | outside | Uploaded files default to permanent storage until you delete them, unless expires_after is set when they are uploaded. | uploaded files | until you delete them or they expire | Delete the file, or set expires_after when you upload it (1 hour to 30 days). | [Upload with expiration (TTL)](https://docs.grok.com/developers/files/managing-files) | 2026-12-23 |
+| `grok.standard.batches` | outside | Batches are retained until they expire. The page gives no period; each batch carries its own expires_at. | batch requests and results | until the batch expires; no period stated | Check the batch's expires_at field. The page describes no way to delete a batch sooner. | [List all batches](https://docs.grok.com/developers/advanced-api-usage/batch-api) | 2026-12-23 |
+| `grok.standard.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the pages set retention by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.stored-objects-in-use` | note | This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it. |  |  |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: the security FAQ does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Get model](https://docs.grok.com/developers/rest-api-reference/inference/models) | 2026-12-23 |
+
+### Declared as `zdr`
+
+Zero Data Retention, enabled for the whole team by a team admin in the Console. Not a negotiated Enterprise Customer Agreement, which may govern retention separately and which this pack does not cover.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `grok.zdr.requests-not-stored` | ok | With Zero Data Retention enabled for the team, request inputs and outputs are never persisted to disk, and the 30-day audit retention does not apply. | requests and responses | not kept |  | [What is zero data retention (ZDR)?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.stored-responses-unavailable` | note | The request leaves store on, which is the default. Stored responses are unavailable under Zero Data Retention, so nothing is stored, but the page does not say whether the provider refuses the request or ignores the setting. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.previous-response` | unknown | The request continues from a stored response. Under Zero Data Retention no history is stored and the page says the client must keep it; it does not say what the provider does with this field. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.deferred` | blocked | The request asks for a deferred completion, whose result is stored until it is fetched. The page lists this as unavailable under Zero Data Retention. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.files-upload` | blocked | Uploaded files are stored server-side, so new uploads are blocked under Zero Data Retention. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.batches` | blocked | Batched requests are stored until they are processed, so the Batch API is unavailable under Zero Data Retention. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.hosted-tools-unstated` | unknown | The request enables a tool the provider runs or connects to. The pages this pack rests on give no retention for what these tools store, or for what a connected server keeps. |  |  |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page says existing files can still be viewed and deleted, not what such a request leaves behind. | nothing new: the request only reads or deletes | not kept |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.stored-objects-in-use` | note | This request reads or deletes files the provider stores, so a feature outside the arrangement has been in use. The console does not allow Zero Data Retention to be enabled while stored files remain. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: the security FAQ does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Get model](https://docs.grok.com/developers/rest-api-reference/inference/models) | 2026-12-23 |
 
 ## OpenAI, platform API (direct)
 
@@ -101,6 +164,7 @@ Default terms, which is what an organization has unless OpenAI has approved some
 | `openai.standard.fine-tuning-jobs` | outside | Fine-tuning jobs are application state that outlasts the 30-day logs: kept until you delete them. | fine-tuning jobs | until you delete them | Delete them through the API or the dashboard. | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.standard.evals` | outside | Evals are application state that outlasts the 30-day logs: kept until you delete them. | evals | until you delete them | Delete them through the API or the dashboard. | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.standard.batches` | outside | Batch jobs are application state that outlasts the 30-day logs: kept until you delete them. | batch jobs | until you delete them | Delete them through the API or the dashboard. | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
+| `openai.standard.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: OpenAI's data controls page does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Retrieve model](https://developers.openai.com/api/reference/resources/models) | 2026-12-23 |
 | `openai.standard.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.standard.stored-objects-in-use` | note | This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it. |  |  |  | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 
@@ -133,5 +197,34 @@ Zero Data Retention, approved by OpenAI and set for the organization or the proj
 | `openai.zdr.fine-tuning-jobs` | outside | Fine-tuning jobs are kept until deleted. The page lists it as not eligible and says such endpoints "may" still store application state; it does not say requests are refused. | fine-tuning jobs | until you delete them | Delete them through the API or the dashboard. | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.zdr.evals` | outside | Evals are kept until deleted. The page lists it as not eligible and says such endpoints "may" still store application state; it does not say requests are refused. | evals | until you delete them | Delete them through the API or the dashboard. | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.zdr.batches` | outside | Batches are kept until deleted. The page lists it as not eligible and says such endpoints "may" still store application state; it does not say requests are refused. | batch jobs | until you delete them | Delete them through the API or the dashboard. | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
+| `openai.zdr.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: OpenAI's data controls page does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Retrieve model](https://developers.openai.com/api/reference/resources/models) | 2026-12-23 |
 | `openai.zdr.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets eligibility by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
 | `openai.zdr.stored-objects-in-use` | note | This request reads or deletes objects the provider stores, so a feature outside the arrangement is in use. The request that created them is what put data outside it; if that request was not recorded, this scan did not see it. |  |  |  | [Storage requirements and retention controls per endpoint](https://developers.openai.com/api/docs/guides/your-data) | 2026-12-23 |
+
+## TypeSafe, System One API (direct)
+
+Host: `api.typesafe.ai`, `api.us.typesafe.ai`. Rules last checked 2026-12-23.
+
+Whatever the arrangement:
+
+- Specific inputs or outputs can be preserved, even under zero data retention, to investigate suspected abuse that automated systems flag, or to comply with law. No period is stated. ([Retention](https://typesafe.ai/legal/privacy-policy))
+- Information about requests that does not include their content, such as timestamps, request identifiers and the model used, is retained, along with automated determinations that a request may break the Acceptable Use Policy. No period is stated. ([Retention](https://typesafe.ai/legal/privacy-policy))
+- The personal data in what you send is not used to train, fine-tune or otherwise modify model weights without your consent. ([2.7. No Training](https://typesafe.ai/legal/data-processing))
+
+### Declared as `standard`
+
+Default terms under TypeSafe's Master Customer Agreement and Data Processing Addendum, which is what an account has unless TypeSafe has enabled zero data retention for it. No retention period in days is stated.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `typesafe.standard.systemone` | outside | Without zero data retention, the Data Processing Addendum gives the retention period for the personal data in what you send as the term of your agreement, not a number of days. After the agreement ends, TypeSafe deletes or returns it within 30 days of a written instruction. The Master Customer Agreement (section 5.3) also lets TypeSafe derive telemetry from inputs and outputs, such as logs, hashes, statistics and classifications, and keep it without restriction. | inputs and outputs | for the term of your agreement; no number of days stated | Ask TypeSafe to enable zero data retention for the account. Its documentation offers it to enterprise customers, through a support request. | [Schedule I, 8. Duration of Processing](https://typesafe.ai/legal/data-processing) | 2026-12-23 |
+| `typesafe.standard.models-send-no-content` | ok | Listing models sends no request body, so there is no input to keep. This is our reading: TypeSafe's legal pages do not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models](https://docs.typesafe.ai/api/list-models) | 2026-12-23 |
+
+### Declared as `zdr`
+
+Zero data retention, enabled by TypeSafe for the account on request. Its documentation offers it to enterprise customers.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `typesafe.zdr.systemone` | ok | With zero data retention enabled for the account, TypeSafe does not store inputs or outputs after it returns the output. The sentence is in the privacy policy, which says it does not govern inputs and outputs processed for business customers; the agreements that do govern them do not describe zero data retention, so this is the only description there is. | inputs and outputs | not kept |  | [Retention](https://typesafe.ai/legal/privacy-policy) | 2026-12-23 |
+| `typesafe.zdr.models-send-no-content` | ok | Listing models sends no request body, so there is no input to keep. This is our reading: TypeSafe's legal pages do not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models](https://docs.typesafe.ai/api/list-models) | 2026-12-23 |

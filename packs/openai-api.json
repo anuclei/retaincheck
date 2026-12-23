@@ -140,6 +140,64 @@
       ]
     },
     {
+      "id": "stored-chat-completions-list",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/chat/completions",
+      "body": "opaque"
+    },
+    {
+      "id": "stored-chat-completion",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "path": "/v1/chat/completions/{completion_id}",
+      "body": "opaque"
+    },
+    {
+      "id": "stored-chat-completion-messages",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/chat/completions/{completion_id}/messages",
+      "body": "opaque"
+    },
+    {
+      "id": "stored-response",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "path": "/v1/responses/{response_id}",
+      "body": "opaque"
+    },
+    {
+      "id": "stored-response-input-items",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/responses/{response_id}/input_items",
+      "body": "opaque"
+    },
+    {
+      "id": "models-list",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/models",
+      "body": "opaque"
+    },
+    {
+      "id": "model",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/models/{model}",
+      "body": "opaque"
+    },
+    {
       "id": "embeddings",
       "methods": [
         "POST"
@@ -365,6 +423,7 @@
     {"id": "openai.zdr.fine-tuning-jobs", "arrangement": "zdr", "endpoints": ["fine-tuning-jobs"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "may-retain", "reason": "Fine-tuning jobs are kept until deleted. The page lists it as not eligible and says such endpoints \"may\" still store application state; it does not say requests are refused.", "kept": {"what": "fine-tuning jobs", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete them through the API or the dashboard."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
     {"id": "openai.zdr.evals", "arrangement": "zdr", "endpoints": ["evals"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "may-retain", "reason": "Evals are kept until deleted. The page lists it as not eligible and says such endpoints \"may\" still store application state; it does not say requests are refused.", "kept": {"what": "evals", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete them through the API or the dashboard."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
     {"id": "openai.zdr.batches", "arrangement": "zdr", "endpoints": ["batches"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "may-retain", "reason": "Batches are kept until deleted. The page lists it as not eligible and says such endpoints \"may\" still store application state; it does not say requests are refused.", "kept": {"what": "batch jobs", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete them through the API or the dashboard."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
+    {"id": "openai.zdr.models-send-no-content", "arrangement": "zdr", "endpoints": ["models-list", "model"], "verdict": "ok", "action": "none", "reason": "Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: OpenAI's data controls page does not mention this endpoint, and the API reference documents no request body for it.", "kept": {"what": "nothing: the request has no body", "period": "not kept", "days": 0}, "source": {"url": "https://developers.openai.com/api/reference/resources/models", "section": "List models; Retrieve model"}},
     {"id": "openai.zdr.reads-send-no-content", "arrangement": "zdr", "endpoints": ["conversations", "chatkit-threads", "agents", "assistants", "threads", "vector-stores", "audio-voices", "files", "fine-tuning-jobs", "evals", "batches"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets eligibility by feature, not by HTTP method.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
     {"id": "openai.zdr.stored-objects-in-use", "arrangement": "zdr", "endpoints": ["conversations", "chatkit-threads", "agents", "assistants", "threads", "vector-stores", "audio-voices", "files", "fine-tuning-jobs", "evals", "batches"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes objects the provider stores, so a feature outside the arrangement is in use. The request that created them is what put data outside it; if that request was not recorded, this scan did not see it.", "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
     {"id": "openai.standard.abuse-monitoring-logs", "arrangement": "standard", "endpoints": ["chat-completions", "responses", "embeddings", "completions", "audio-speech", "image-generations", "image-edits", "decisions", "live-sessions"], "verdict": "ok", "action": "retains", "reason": "Under default terms OpenAI keeps prompts, responses and metadata derived from them in abuse monitoring logs for up to 30 days.", "kept": {"what": "prompts and responses, in abuse monitoring logs", "period": "up to 30 days", "days": 30, "stop": "Zero Data Retention or Modified Abuse Monitoring removes these logs. Both need OpenAI's approval."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Data retention controls for abuse monitoring"}},
@@ -386,7 +445,8 @@
     {"id": "openai.standard.fine-tuning-jobs", "arrangement": "standard", "endpoints": ["fine-tuning-jobs"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Fine-tuning jobs are application state that outlasts the 30-day logs: kept until you delete them.", "kept": {"what": "fine-tuning jobs", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete them through the API or the dashboard."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
     {"id": "openai.standard.evals", "arrangement": "standard", "endpoints": ["evals"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Evals are application state that outlasts the 30-day logs: kept until you delete them.", "kept": {"what": "evals", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete them through the API or the dashboard."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
     {"id": "openai.standard.batches", "arrangement": "standard", "endpoints": ["batches"], "methods": ["POST", "PUT", "PATCH"], "verdict": "outside", "action": "retains", "reason": "Batch jobs are application state that outlasts the 30-day logs: kept until you delete them.", "kept": {"what": "batch jobs", "period": "until you delete them", "days": 0, "open_ended": true, "stop": "Delete them through the API or the dashboard."}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
-    {"id": "openai.standard.reads-send-no-content", "arrangement": "standard", "endpoints": ["conversations", "chatkit-threads", "agents", "assistants", "threads", "vector-stores", "audio-voices", "files", "fine-tuning-jobs", "evals", "batches"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
-    {"id": "openai.standard.stored-objects-in-use", "arrangement": "standard", "endpoints": ["conversations", "chatkit-threads", "agents", "assistants", "threads", "vector-stores", "audio-voices", "files", "fine-tuning-jobs", "evals", "batches"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it.", "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}}
+    {"id": "openai.standard.models-send-no-content", "arrangement": "standard", "endpoints": ["models-list", "model"], "verdict": "ok", "action": "none", "reason": "Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: OpenAI's data controls page does not mention this endpoint, and the API reference documents no request body for it.", "kept": {"what": "nothing: the request has no body", "period": "not kept", "days": 0}, "source": {"url": "https://developers.openai.com/api/reference/resources/models", "section": "List models; Retrieve model"}},
+    {"id": "openai.standard.reads-send-no-content", "arrangement": "standard", "endpoints": ["conversations", "chatkit-threads", "agents", "assistants", "threads", "vector-stores", "audio-voices", "files", "fine-tuning-jobs", "evals", "batches", "stored-chat-completions-list", "stored-chat-completion", "stored-chat-completion-messages", "stored-response", "stored-response-input-items"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}},
+    {"id": "openai.standard.stored-objects-in-use", "arrangement": "standard", "endpoints": ["conversations", "chatkit-threads", "agents", "assistants", "threads", "vector-stores", "audio-voices", "files", "fine-tuning-jobs", "evals", "batches", "stored-chat-completions-list", "stored-chat-completion", "stored-chat-completion-messages", "stored-response", "stored-response-input-items"], "methods": ["GET", "HEAD", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it.", "source": {"url": "https://developers.openai.com/api/docs/guides/your-data", "section": "Storage requirements and retention controls per endpoint"}}
   ]
 }

@@ -48,8 +48,9 @@ rendered from the tool's real output; nothing in them is mocked up.
 Step 2 runs your command behind a local recording proxy, scans what it sent,
 prints the report and deletes the recording. It needs
 [mitmproxy](https://mitmproxy.org) installed, and it works with any program
-that uses the official Anthropic or OpenAI SDKs, because they read their base
-URL from the environment. Replace `python my_app.py` with whatever starts
+that uses the official Anthropic, OpenAI, TypeSafe or Cloudflare SDKs,
+because they read their base URL from the environment; for Grok and other
+clients see [Record with the script](#record-with-the-script). Replace `python my_app.py` with whatever starts
 your program.
 
 Already have a recording? Scan it directly:
@@ -86,6 +87,12 @@ a compliance finding.
 |---|---|---|---|
 | `api.anthropic.com` | Claude API, direct | `standard`, `legacy-zdr` | 2026-12-23 |
 | `api.openai.com` | OpenAI platform API, direct | `standard`, `zdr` | 2026-12-23 |
+| `api.typesafe.ai` | TypeSafe System One API, direct | `standard`, `zdr` | 2026-12-23 |
+| `api.us.typesafe.ai` | The same, processed in the United States only | `standard`, `zdr` | 2026-12-23 |
+| `api.grok.com` | Grok API, direct | `standard`, `zdr` | 2026-12-23 |
+| `us.api.grok.com` | The same, processed in the United States only | `standard`, `zdr` | 2026-12-23 |
+| `api.x.ai` | The same, under the host name its documentation used before | `standard`, `zdr` | 2026-12-23 |
+| `api.cloudflare.com` | Workers AI REST API, the Clef and Clef Flash models only | `standard` | 2026-12-23 |
 
 That is the whole list. Every other host is reported as `unknown`, including:
 
@@ -94,7 +101,7 @@ That is the whole list. Every other host is reported as `unknown`, including:
 - gateways and proxies, where the upstream provider's terms may also apply;
 - self-hosted models, where there is no provider arrangement to check.
 
-Other arrangements at these two providers (Anthropic's EFS ZDR and HIPAA
+Other arrangements at these providers (Anthropic's EFS ZDR and HIPAA
 readiness; OpenAI's Modified Abuse Monitoring and its Private Safety
 Processing variants) have different terms and are not covered.
 
@@ -103,8 +110,8 @@ Processing variants) have different terms and are not covered.
 Almost certainly `standard`. Zero data retention needs the provider's approval
 and is something you would have asked for.
 
-No API request or response says which arrangement applies, at either provider.
-To check:
+No API request or response says which arrangement applies, at any of these
+providers. To check:
 
 - **Anthropic:** in the Claude Console, open Data controls, then Data
   retention. An organization on standard terms shows "30-day retention" and an
@@ -113,6 +120,18 @@ To check:
   OpenAI's documentation says the data retention tab appears only after it has
   approved the organization for Zero Data Retention or Modified Abuse
   Monitoring.
+- **TypeSafe:** zero data retention is enabled for an account by TypeSafe,
+  on request. Its pages do not say where the console shows the setting.
+- **Cloudflare Workers AI:** there is nothing to check. Its data usage page
+  makes not keeping inputs and outputs the default for every account, so
+  `standard` is the only arrangement.
+- **Grok:** in the Console, open Team Settings. The Zero Data Retention row
+  shows an "Active" badge when it is on. This is the one provider whose API
+  also says so: its documentation says every response carries an
+  `x-zero-data-retention` header set to `true` or `false`. When your
+  recording includes response headers, the tool reads it and checks your
+  declaration against it (see
+  [When the response was recorded too](#when-the-response-was-recorded-too)).
 
 The tool never guesses this. You say it, with `--standard` or `--declare`, and
 a host with neither is `unknown`.
@@ -183,6 +202,11 @@ deletes stored objects is `ok` with a note: it sends nothing new, but it shows
 the feature is in use. Treating reads this way is our reading; the providers
 set retention by feature, not by HTTP method.
 
+Listing or retrieving models (`GET /v1/models`) is `ok` at every provider.
+This is also our reading, and it rests on less: no provider's retention
+page mentions that endpoint. The API references document no request body for
+it, so there is no prompt or other content to keep.
+
 ### Facts only you can supply
 
 ```bash
@@ -242,12 +266,31 @@ your own traffic.
 ./scripts/record.sh -- python my_app.py
 ```
 
-This is the quick start's step 2. It listens on two local ports, one in front
-of each provider, and runs your command with `ANTHROPIC_BASE_URL` and
-`OPENAI_BASE_URL` pointing at them. Options go before the `--`:
+This is the quick start's step 2. It listens on five local ports, one in
+front of each provider, and runs your command with these variables pointing
+at them:
+
+| Provider | Recorded host | Set for its SDK | Always set |
+|---|---|---|---|
+| Anthropic | `api.anthropic.com` | `ANTHROPIC_BASE_URL` | `RETAINCHECK_URL_ANTHROPIC` |
+| OpenAI | `api.openai.com` | `OPENAI_BASE_URL` | `RETAINCHECK_URL_OPENAI` |
+| Grok | `api.grok.com` | none | `RETAINCHECK_URL_GROK` |
+| TypeSafe | `api.typesafe.ai` | `TYPESAFE_BASE_URL` | `RETAINCHECK_URL_TYPESAFE` |
+| Cloudflare | `api.cloudflare.com` | `CLOUDFLARE_BASE_URL` | `RETAINCHECK_URL_CLOUDFLARE` |
+
+The SDK variables are the ones each provider's own SDK reads for its base
+URL, taken from the published packages (`typesafe-sdk` 0.7.6 and
+`@typesafe-ai/sdk` 0.7.0; `cloudflare` 5.11.0 for Python). Neither Grok SDK
+reads one: `@grok/sdk` 0.2.17 takes a `baseURL` option in code, so pass it
+`process.env.RETAINCHECK_URL_GROK`, and the Python `xai-sdk` speaks gRPC,
+which this proxy does not record. The `RETAINCHECK_URL_` values already end
+in the path each SDK expects (`/v1` for OpenAI and Grok, `/client/v4` for
+Cloudflare).
+
+Options go before the `--`:
 
 - `--keep capture.har` keeps the recording instead of deleting it.
-- `--port 9000` changes the two ports it uses (9000 and 9001).
+- `--port 9000` changes the five ports it uses (9000 to 9004).
 - Anything else is passed to `retaincheck scan` in place of `--standard`.
 
 <p align="center">
@@ -260,9 +303,11 @@ rejected the call, which is why the report carries the note about a recorded
 error; the request is judged as sent, and the finding is what a real call
 would get.
 
-A client that does not read those two variables is not recorded. The script
-says so when it records nothing; set that client's base URL yourself, as
-below.
+A client that reads none of those variables is not recorded. The script says
+so when it records nothing; give that client the matching `RETAINCHECK_URL_`
+value as its base URL. The script fronts one host per provider: the regional
+hosts (`api.us.typesafe.ai`, `us.api.grok.com`) and `api.x.ai` are recorded
+by hand, as below.
 
 ### Record by hand
 
@@ -298,7 +343,7 @@ jq 'del(.log.entries[].response)
 
 It does not remove your prompts, which are in the request bodies the tool has
 to read. A cleaned capture is still not safe to share. It also removes the
-response status, which the tool can otherwise use (see below).
+response status and headers, which the tool can otherwise use (see below).
 
 ### Other sources
 
@@ -315,7 +360,8 @@ response status, which the tool can otherwise use (see below).
 
   `url` must be absolute. `headers` is an object, or a list of
   `{"name", "value"}` pairs. `body` is a JSON object or a string containing
-  one. `status` is optional.
+  one. `status` is optional, and so is `response_headers`, which takes
+  either form `headers` does.
 - **Bare request bodies** with no URL are `unknown`, because a body does not
   say where it was sent and many hosts accept requests shaped like another
   provider's. If you know where a file of bodies went, say so with `--url`.
@@ -344,6 +390,19 @@ issue.
 
 An error response excuses nothing. A request the provider answered with an
 error is still judged as sent.
+
+A HAR file also includes each response's headers, and a JSON line may, as
+`response_headers`. The tool reads them for one thing: a header in which the
+provider itself reports the arrangement that applied to the request. Today
+only Grok's pack names one, `x-zero-data-retention`. If the header agrees
+with what you declared, the report says so with the note
+`engine.declaration-confirmed`. If it disagrees, the request was judged
+under the wrong arrangement, so it is `unknown` with the finding
+`engine.declaration-contradicted`, which names the arrangement the provider
+reported; correct the declaration and scan again. A value the pack does not
+list is `unknown` too (`engine.unrecognized-arrangement-signal`). A
+recording without the header claims nothing either way, and your declaration
+stands. No other response header is read, and none is ever printed.
 
 ## What it does not do
 
@@ -386,16 +445,59 @@ error is still judged as sent.
   hosted tools. Those are reported as "no period stated" or `unknown`, not
   guessed.
 - **The model is not checked on OpenAI's endpoints**, because OpenAI's page
-  sets retention by endpoint, not by model.
+  sets retention by endpoint, not by model. The same goes for TypeSafe.
+- **The Grok pack covers part of the API.** It judges chat completions,
+  responses, legacy completions, embeddings, tokenizing, models, files,
+  batches and deferred completions. Images, video, voice, collections,
+  skills and the Anthropic-compatible `/v1/messages` are `unknown`, and so
+  is any Responses request that enables a tool other than a function: the
+  pages read give no retention for them. The rules rest on the developer
+  documentation; the legal pages on `x.ai` could not be fetched. A team on a
+  negotiated enterprise agreement is not covered. The live chat completions
+  endpoint accepts body fields its reference does not list, so on that
+  endpoint an unlisted field is a note (`engine.unlisted-field`), not
+  `unknown`. The cost is that a real field xAI adds there without
+  documenting it would be noted, not stopped. Every other Grok endpoint
+  still treats an unlisted field as `unknown`, because only chat completions
+  was tried.
+- **Cloudflare is covered for two models only.** The pack judges
+  `@cf/cloudflare/clef` and `@cf/cloudflare/clef-flash` called through
+  `api.cloudflare.com`. Every other Workers AI model, the OpenAI-compatible
+  endpoints, and anything sent through AI Gateway (a different host, which
+  can log and cache what passes through it) is `unknown`. The published
+  schema allows white space around the `model` value and the live API serves
+  it, so the pack ignores that padding and nothing else. The model path
+  must be spelled with plain slashes. Cloudflare's Python SDK (5.11.0)
+  percent-encodes them in `ai.run` (`@cf%2Fcloudflare%2Fclef`), and the live
+  API answers that with 400 "No route for that URI", with or without a
+  proxy in between; such a request is `unknown`.
+- **TypeSafe on default terms is always `outside`.** Its agreements give the
+  retention period as the term of your agreement, not a number of days, so
+  no request can be `ok` unless zero data retention is enabled for the
+  account. The only description of what that covers is in TypeSafe's privacy
+  policy, which says it does not govern business customers' inputs; the rule
+  says so. A multipart request (images sent as file parts) is `unknown`,
+  because the tool reads JSON bodies only.
 - **Not covered at all:** WebSocket traffic such as realtime sessions, what a
   gateway sent upstream, and Anthropic's rejection of browser (cross-origin)
   calls from ZDR organizations.
 - **What was tested against a live API.** With an Anthropic organization on
   standard terms: that the tool recognizes what the API accepts and calls
   `unknown` what the API rejects, on a small set of requests. Not tested: the
-  `blocked` rules, which need an organization under Legacy ZDR, and anything
-  at OpenAI. Rules about how long data is kept cannot be tested from outside
-  at all.
+  `blocked` rules, which need an organization under Legacy ZDR. With an
+  OpenAI project, a TypeSafe account, a Grok team and a Cloudflare account
+  on default terms: the same, on a smaller set of requests. Grok's
+  `x-zero-data-retention` header was seen on live responses with the value
+  `false`, on a team without ZDR; `true` has never been seen. The
+  recording script was run against all five providers with requests that
+  carried no key, and then around programs that made served calls through
+  the Anthropic, OpenAI and TypeSafe SDKs and to Grok over plain HTTP. The
+  Cloudflare SDK reached the API through the script with a real token and
+  was refused there, for the reason given under Limits. Neither Grok SDK
+  was run. On that run Grok's header read `false`, a `standard` declaration
+  was reported as confirmed and a `zdr` one as contradicted. Nothing was tested under any zero data retention
+  arrangement. Rules about how long data is kept cannot be tested from
+  outside at all.
 - The whole report is held in memory. A line longer than `--max-line-bytes`
   (16 MiB by default) is reported as `unknown` and skipped. A HAR file is read
   whole and may be at most 1 GiB.
