@@ -148,7 +148,7 @@ echo "record.sh: recording. Each provider's local address, and the variables set
 for i in "${!names[@]}"; do
   also=""
   if [ "${sdk_vars[$i]}" != "-" ]; then also=", ${sdk_vars[$i]}"; fi
-  printf 'record.sh:   %-18s http://127.0.0.1:%s%-11s RETAINCHECK_URL_%s%s\n' \
+  printf '  %-18s http://127.0.0.1:%s%-10s RETAINCHECK_URL_%s%s\n' \
     "${upstreams[$i]}" "$((port + i))" "${suffixes[$i]}" "${names[$i]}" "$also" >&2
 done
 set +e

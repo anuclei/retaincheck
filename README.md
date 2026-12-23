@@ -513,6 +513,8 @@ checked, and a short reason in our own words.
   is that output, and a test fails if the two differ.
 - `retaincheck rules --max-age 35` exits 1 when any rule has gone unchecked
   for longer than that.
+- A scheduled job runs that check twice a month and opens an issue for the
+  maintainer when it fails.
 - `retaincheck version` prints the date each host's rules were last checked.
 - The engine in `internal/engine` contains no provider names; a test fails if
   one appears in Go code.
@@ -522,6 +524,11 @@ checked, and a short reason in our own words.
 Corrections are welcome, especially from people who can see what a provider
 really does under an arrangement this project's maintainers do not have. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+If you find a way to make the tool print what it reads, call out, or write a
+file, report it privately. See [SECURITY.md](SECURITY.md).
 
 ## License
 
