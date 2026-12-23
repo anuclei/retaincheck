@@ -363,6 +363,55 @@ func ruleCases() []ruleCase {
 			)
 		}
 	}
+	// Stored responses and stored chat completions: reading or deleting one
+	// sends nothing new. The page is silent on these under Zero Data
+	// Retention, so there they are not judged.
+	for _, rule := range []string{"openai.standard.reads-send-no-content", "openai.standard.stored-objects-in-use"} {
+		for _, req := range [][2]string{
+			{"GET", "/v1/responses/synthetic_id"}, {"DELETE", "/v1/responses/synthetic_id"},
+			{"GET", "/v1/responses/synthetic_id/input_items"},
+			{"GET", "/v1/chat/completions?limit=1"}, {"GET", "/v1/chat/completions/synthetic_id"},
+			{"DELETE", "/v1/chat/completions/synthetic_id"}, {"GET", "/v1/chat/completions/synthetic_id/messages"},
+		} {
+			cs = append(cs,
+				ruleCase{rule: rule, kind: "match", host: hostO, arr: "standard", line: env(req[0], "https://"+hostO+req[1], ""), want: "ok", has: []string{rule}},
+				ruleCase{rule: rule, kind: "near-miss", host: hostO, line: env(req[0], "https://"+hostO+req[1], ""), want: "unknown",
+					has: []string{engine.EngNoEligibleRule}, lacks: []string{rule}},
+			)
+		}
+		for _, req := range [][2]string{
+			// Requests under the same paths that send something, or that the
+			// reference does not document, stay unrecognized.
+			{"POST", "/v1/responses/synthetic_id/cancel"}, {"POST", "/v1/chat/completions/synthetic_id"},
+			{"DELETE", "/v1/chat/completions"}, {"DELETE", "/v1/responses/synthetic_id/input_items"},
+			{"GET", "/v1/responses"}, {"GET", "/v1/responses/synthetic_id/synthetic"},
+		} {
+			cs = append(cs, ruleCase{rule: rule, kind: "near-miss", host: hostO, arr: "standard", line: env(req[0], "https://"+hostO+req[1], ""),
+				want: "unknown", has: []string{engine.EngEndpoint}, lacks: []string{rule}})
+		}
+	}
+	// Listing or retrieving models sends no body. Neither provider's retention
+	// page mentions the endpoint; the rule rests on the API reference.
+	for _, pk := range []struct{ host, prefix, arr string }{
+		{hostA, "anthropic.zdr", ""}, {hostO, "openai.zdr", ""}, {hostA, "anthropic.standard", "standard"}, {hostO, "openai.standard", "standard"},
+	} {
+		host, rule := pk.host, pk.prefix+".models-send-no-content"
+		cs = append(cs,
+			ruleCase{rule: rule, kind: "match", host: host, arr: pk.arr, line: env("GET", "https://"+host+"/v1/models?limit=1", ""), want: "ok", has: []string{rule}},
+			ruleCase{rule: rule, kind: "match", host: host, arr: pk.arr, line: env("GET", "https://"+host+"/v1/models/synthetic-model", ""), want: "ok", has: []string{rule}},
+			// Deleting a model, or anything else under the path, is not a read of a list.
+			ruleCase{rule: rule, kind: "near-miss", host: host, arr: pk.arr, line: env("DELETE", "https://"+host+"/v1/models/synthetic-model", ""), want: "unknown",
+				has: []string{engine.EngEndpoint}, lacks: []string{rule}},
+			ruleCase{rule: rule, kind: "near-miss", host: host, arr: pk.arr, line: env("POST", "https://"+host+"/v1/models", ""), want: "unknown", lacks: []string{rule}},
+			ruleCase{rule: rule, kind: "near-miss", host: host, arr: pk.arr, line: env("GET", "https://"+host+"/v1/models/synthetic-model/synthetic", ""), want: "unknown", lacks: []string{rule}},
+			ruleCase{rule: rule, kind: "unknown", host: host, arr: pk.arr, line: env("GET", "https://synthetic.invalid/v1/models", ""), want: "unknown",
+				has: []string{engine.EngNoPack}, lacks: []string{rule}},
+		)
+	}
+	// A workspace with 30-day retention switched on keeps prompts and outputs;
+	// a request for the model list has neither.
+	cs = append(cs, ruleCase{rule: "anthropic.zdr.workspace-retention-on", kind: "near-miss", host: hostA, facts: facts("30-day", "none"),
+		line: env("GET", "https://"+hostA+"/v1/models", ""), want: "ok", lacks: []string{"anthropic.zdr.workspace-retention-on"}})
 	cs = append(cs, standardCases()...)
 	return cs
 }

@@ -183,6 +183,11 @@ deletes stored objects is `ok` with a note: it sends nothing new, but it shows
 the feature is in use. Treating reads this way is our reading; the providers
 set retention by feature, not by HTTP method.
 
+Listing or retrieving models (`GET /v1/models`) is `ok` at both providers.
+This is also our reading, and it rests on less: neither provider's retention
+page mentions that endpoint. The API references document no request body for
+it, so there is no prompt or other content to keep.
+
 ### Facts only you can supply
 
 ```bash
