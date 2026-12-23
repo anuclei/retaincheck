@@ -1,0 +1,270 @@
+{
+  "id": "grok-api",
+  "title": "Grok API (direct)",
+  "api": "Grok API",
+  "hosts": [
+    "api.grok.com",
+    "us.api.grok.com",
+    "api.x.ai"
+  ],
+  "checked": "2026-12-23",
+  "standard": "standard",
+  "arrangements": {
+    "standard": "Default terms, which is what a team has unless an admin has enabled Zero Data Retention. Requests and responses are stored for 30 days for abuse auditing, and some features keep data for longer.",
+    "zdr": "Zero Data Retention, enabled for the whole team by a team admin in the Console. Not a negotiated Enterprise Customer Agreement, which may govern retention separately and which this pack does not cover."
+  },
+  "vocab": {
+    "chat_tool_types": [
+      "function"
+    ],
+    "responses_tool_types": [
+      "function",
+      "web_search",
+      "x_search",
+      "code_interpreter",
+      "file_search",
+      "image_generation",
+      "mcp",
+      "shell",
+      "tool_search"
+    ]
+  },
+  "endpoints": [
+    {
+      "id": "chat-completions",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/chat/completions",
+      "body": "json",
+      "fields": [
+        "messages",
+        "model",
+        "deferred",
+        "frequency_penalty",
+        "guidelines",
+        "logit_bias",
+        "logprobs",
+        "max_completion_tokens",
+        "max_tokens",
+        "n",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "prompt_cache_key",
+        "reasoning_effort",
+        "response_format",
+        "safety_identifier",
+        "search_parameters",
+        "seed",
+        "service_tier",
+        "stop",
+        "stream",
+        "stream_options",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_logprobs",
+        "top_p",
+        "user",
+        "web_search_options"
+      ],
+      "values": [
+        {
+          "array": "tools",
+          "key": "type",
+          "vocab": "chat_tool_types"
+        }
+      ]
+    },
+    {
+      "id": "responses",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/responses",
+      "body": "json",
+      "fields": [
+        "input",
+        "model",
+        "background",
+        "context_management",
+        "guidelines",
+        "include",
+        "instructions",
+        "logprobs",
+        "max_output_tokens",
+        "max_turns",
+        "metadata",
+        "min_p",
+        "parallel_tool_calls",
+        "previous_response_id",
+        "prompt_cache_key",
+        "reasoning",
+        "reasoning_effort",
+        "safety_identifier",
+        "search_parameters",
+        "service_tier",
+        "store",
+        "stream",
+        "temperature",
+        "text",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p",
+        "truncation",
+        "user"
+      ],
+      "values": [
+        {
+          "array": "tools",
+          "key": "type",
+          "vocab": "responses_tool_types"
+        }
+      ]
+    },
+    {
+      "id": "stored-response",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "path": "/v1/responses/{response_id}",
+      "body": "opaque"
+    },
+    {
+      "id": "stored-response-input-items",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/responses/{response_id}/input_items",
+      "body": "opaque"
+    },
+    {
+      "id": "deferred-completion",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/chat/deferred-completion/{request_id}",
+      "body": "opaque"
+    },
+    {
+      "id": "completions",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/completions",
+      "body": "opaque"
+    },
+    {
+      "id": "embeddings",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/embeddings",
+      "body": "opaque"
+    },
+    {
+      "id": "tokenize",
+      "methods": [
+        "POST"
+      ],
+      "path": "/v1/tokenize-text",
+      "body": "opaque"
+    },
+    {
+      "id": "models-list",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/models",
+      "body": "opaque"
+    },
+    {
+      "id": "model",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/models/{model_id}",
+      "body": "opaque"
+    },
+    {
+      "id": "files",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/v1/files",
+      "body": "opaque"
+    },
+    {
+      "id": "file",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "path": "/v1/files/{file_id}",
+      "body": "opaque"
+    },
+    {
+      "id": "file-content",
+      "methods": [
+        "GET"
+      ],
+      "path": "/v1/files/{file_id}/content",
+      "body": "opaque"
+    },
+    {
+      "id": "batches",
+      "methods": [
+        "*"
+      ],
+      "path": "/v1/batches/**",
+      "body": "opaque"
+    }
+  ],
+  "always": [
+    {
+      "text": "API inputs and outputs are not used for training without your explicit permission.",
+      "source": {
+        "url": "https://docs.grok.com/developers/faq/security",
+        "section": "Does SpaceXSI train on customers' API requests?"
+      }
+    },
+    {
+      "text": "Administrative events, such as key creation and team changes, stay in the Console audit log under either arrangement. The content of requests and responses does not appear there.",
+      "source": {
+        "url": "https://docs.grok.com/developers/faq/security",
+        "section": "How to check that ZDR is enabled"
+      }
+    },
+    {
+      "text": "A team on a negotiated Enterprise Customer Agreement may have its retention governed by that agreement instead.",
+      "source": {
+        "url": "https://docs.grok.com/developers/faq/security",
+        "section": "How to enable ZDR"
+      }
+    }
+  ],
+  "rules": [
+    {"id": "grok.zdr.requests-not-stored", "arrangement": "zdr", "endpoints": ["chat-completions", "responses", "completions", "embeddings", "tokenize"], "verdict": "ok", "action": "none", "reason": "With Zero Data Retention enabled for the team, request inputs and outputs are never persisted to disk, and the 30-day audit retention does not apply.", "kept": {"what": "requests and responses", "period": "not kept", "days": 0}, "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "What is zero data retention (ZDR)?"}},
+    {"id": "grok.zdr.stored-responses-unavailable", "arrangement": "zdr", "endpoints": ["responses"], "match": {"not": {"eq": {"path": "store", "value": false}}}, "verdict": "note", "action": "unstated", "reason": "The request leaves store on, which is the default. Stored responses are unavailable under Zero Data Retention, so nothing is stored, but the page does not say whether the provider refuses the request or ignores the setting.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.previous-response", "arrangement": "zdr", "endpoints": ["responses"], "match": {"exists": "previous_response_id"}, "verdict": "unknown", "action": "unstated", "reason": "The request continues from a stored response. Under Zero Data Retention no history is stored and the page says the client must keep it; it does not say what the provider does with this field.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.deferred", "arrangement": "zdr", "endpoints": ["chat-completions"], "match": {"eq": {"path": "deferred", "value": true}}, "verdict": "blocked", "action": "refuses", "reason": "The request asks for a deferred completion, whose result is stored until it is fetched. The page lists this as unavailable under Zero Data Retention.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.files-upload", "arrangement": "zdr", "endpoints": ["files"], "methods": ["POST"], "verdict": "blocked", "action": "refuses", "reason": "Uploaded files are stored server-side, so new uploads are blocked under Zero Data Retention.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.batches", "arrangement": "zdr", "endpoints": ["batches"], "methods": ["POST"], "verdict": "blocked", "action": "refuses", "reason": "Batched requests are stored until they are processed, so the Batch API is unavailable under Zero Data Retention.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.hosted-tools-unstated", "arrangement": "zdr", "endpoints": ["responses"], "match": {"elem": {"path": "tools", "where": {"in": {"path": "type", "values": ["web_search", "x_search", "code_interpreter", "file_search", "image_generation", "mcp", "shell", "tool_search"]}}}}, "verdict": "unknown", "action": "unstated", "reason": "The request enables a tool the provider runs or connects to. The pages this pack rests on give no retention for what these tools store, or for what a connected server keeps.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Does SpaceXSI train on customers' API requests?"}},
+    {"id": "grok.zdr.reads-send-no-content", "arrangement": "zdr", "endpoints": ["files", "file", "file-content"], "methods": ["GET", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page says existing files can still be viewed and deleted, not what such a request leaves behind.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.stored-objects-in-use", "arrangement": "zdr", "endpoints": ["files", "file", "file-content"], "methods": ["GET", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes files the provider stores, so a feature outside the arrangement has been in use. The console does not allow Zero Data Retention to be enabled while stored files remain.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Features not supported with ZDR"}},
+    {"id": "grok.zdr.models-send-no-content", "arrangement": "zdr", "endpoints": ["models-list", "model"], "verdict": "ok", "action": "none", "reason": "Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: the security FAQ does not mention this endpoint, and the API reference documents no request body for it.", "kept": {"what": "nothing: the request has no body", "period": "not kept", "days": 0}, "source": {"url": "https://docs.grok.com/developers/rest-api-reference/inference/models", "section": "List models; Get model"}},
+    {"id": "grok.standard.requests-stored", "arrangement": "standard", "endpoints": ["chat-completions", "responses", "completions", "embeddings", "tokenize"], "verdict": "ok", "action": "retains", "reason": "By default all API requests and responses are stored, encrypted at rest, for 30 days for auditing in case of suspected abuse or misuse, and deleted automatically after that.", "kept": {"what": "requests and responses, for abuse auditing", "period": "30 days", "days": 30, "stop": "A team admin can enable Zero Data Retention in the Console, under Team Settings. It applies to the whole team and switches off the features that store data."}, "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Does SpaceXSI train on customers' API requests?"}},
+    {"id": "grok.standard.responses-stored", "arrangement": "standard", "endpoints": ["responses"], "match": {"not": {"eq": {"path": "store", "value": false}}}, "verdict": "ok", "action": "retains", "reason": "The Responses API stores each response for 30 days, so it can be retrieved or continued, unless the request sets store to false. This request does not.", "kept": {"what": "the response and its input, so it can be retrieved or continued", "period": "30 days", "days": 30, "stop": "Set \"store\": false on the request, or delete the response."}, "source": {"url": "https://docs.grok.com/developers/model-capabilities/text/generate-text", "section": "Creating a new model response"}},
+    {"id": "grok.standard.hosted-tools-unstated", "arrangement": "standard", "endpoints": ["responses"], "match": {"elem": {"path": "tools", "where": {"in": {"path": "type", "values": ["web_search", "x_search", "code_interpreter", "file_search", "image_generation", "mcp", "shell", "tool_search"]}}}}, "verdict": "unknown", "action": "unstated", "reason": "The request enables a tool the provider runs or connects to. The pages this pack rests on give no retention for what these tools store, or for what a connected server keeps.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Does SpaceXSI train on customers' API requests?"}},
+    {"id": "grok.standard.files", "arrangement": "standard", "endpoints": ["files"], "methods": ["POST"], "verdict": "outside", "action": "retains", "reason": "Uploaded files default to permanent storage until you delete them, unless expires_after is set when they are uploaded.", "kept": {"what": "uploaded files", "period": "until you delete them or they expire", "days": 0, "open_ended": true, "stop": "Delete the file, or set expires_after when you upload it (1 hour to 30 days)."}, "source": {"url": "https://docs.grok.com/developers/files/managing-files", "section": "Upload with expiration (TTL)"}},
+    {"id": "grok.standard.batches", "arrangement": "standard", "endpoints": ["batches"], "methods": ["POST"], "verdict": "outside", "action": "retains", "reason": "Batches are retained until they expire. The page gives no period; each batch carries its own expires_at.", "kept": {"what": "batch requests and results", "period": "until the batch expires; no period stated", "days": 0, "open_ended": true, "stop": "Check the batch's expires_at field. The page describes no way to delete a batch sooner."}, "source": {"url": "https://docs.grok.com/developers/advanced-api-usage/batch-api", "section": "List all batches"}},
+    {"id": "grok.standard.reads-send-no-content", "arrangement": "standard", "endpoints": ["stored-response", "stored-response-input-items", "deferred-completion", "files", "file", "file-content", "batches"], "methods": ["GET", "DELETE"], "verdict": "ok", "action": "none", "reason": "A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the pages set retention by feature, not by HTTP method.", "kept": {"what": "nothing new: the request only reads or deletes", "period": "not kept", "days": 0}, "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Does SpaceXSI train on customers' API requests?"}},
+    {"id": "grok.standard.stored-objects-in-use", "arrangement": "standard", "endpoints": ["stored-response", "stored-response-input-items", "deferred-completion", "files", "file", "file-content", "batches"], "methods": ["GET", "DELETE"], "verdict": "note", "action": "none", "reason": "This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it.", "source": {"url": "https://docs.grok.com/developers/faq/security", "section": "Does SpaceXSI train on customers' API requests?"}},
+    {"id": "grok.standard.models-send-no-content", "arrangement": "standard", "endpoints": ["models-list", "model"], "verdict": "ok", "action": "none", "reason": "Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: the security FAQ does not mention this endpoint, and the API reference documents no request body for it.", "kept": {"what": "nothing: the request has no body", "period": "not kept", "days": 0}, "source": {"url": "https://docs.grok.com/developers/rest-api-reference/inference/models", "section": "List models; Get model"}}
+  ]
+}

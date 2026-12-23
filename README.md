@@ -88,6 +88,9 @@ a compliance finding.
 | `api.openai.com` | OpenAI platform API, direct | `standard`, `zdr` | 2026-12-23 |
 | `api.typesafe.ai` | TypeSafe System One API, direct | `standard`, `zdr` | 2026-12-23 |
 | `api.us.typesafe.ai` | The same, processed in the United States only | `standard`, `zdr` | 2026-12-23 |
+| `api.grok.com` | Grok API, direct | `standard`, `zdr` | 2026-12-23 |
+| `us.api.grok.com` | The same, processed in the United States only | `standard`, `zdr` | 2026-12-23 |
+| `api.x.ai` | The same, under the host name its documentation used before | `standard`, `zdr` | 2026-12-23 |
 
 That is the whole list. Every other host is reported as `unknown`, including:
 
@@ -117,6 +120,11 @@ providers. To check:
   Monitoring.
 - **TypeSafe:** zero data retention is enabled for an account by TypeSafe,
   on request. Its pages do not say where the console shows the setting.
+- **Grok:** in the Console, open Team Settings. The Zero Data Retention row
+  shows an "Active" badge when it is on. This is the one provider whose API
+  also says so: its documentation says every response carries an
+  `x-zero-data-retention` header set to `true` or `false`. The tool does not
+  read that header yet.
 
 The tool never guesses this. You say it, with `--standard` or `--declare`, and
 a host with neither is `unknown`.
@@ -270,7 +278,7 @@ error; the request is judged as sent, and the finding is what a real call
 would get.
 
 A client that does not read those two variables is not recorded, and the
-script does not sit in front of TypeSafe's hosts at all. The script
+script does not sit in front of TypeSafe's or Grok's hosts at all. The script
 says so when it records nothing; set that client's base URL yourself, as
 below.
 
@@ -397,6 +405,16 @@ error is still judged as sent.
   guessed.
 - **The model is not checked on OpenAI's endpoints**, because OpenAI's page
   sets retention by endpoint, not by model. The same goes for TypeSafe.
+- **The Grok pack covers part of the API.** It judges chat completions,
+  responses, legacy completions, embeddings, tokenizing, models, files,
+  batches and deferred completions. Images, video, voice, collections,
+  skills and the Anthropic-compatible `/v1/messages` are `unknown`, and so
+  is any Responses request that enables a tool other than a function: the
+  pages read give no retention for them. The rules rest on the developer
+  documentation; the legal pages on `x.ai` could not be fetched. A team on a
+  negotiated enterprise agreement is not covered. The live API accepts body
+  fields its reference does not list, but the pack still calls them
+  `unknown`.
 - **TypeSafe on default terms is always `outside`.** Its agreements give the
   retention period as the term of your agreement, not a number of days, so
   no request can be `ok` unless zero data retention is enabled for the
@@ -411,8 +429,8 @@ error is still judged as sent.
   standard terms: that the tool recognizes what the API accepts and calls
   `unknown` what the API rejects, on a small set of requests. Not tested: the
   `blocked` rules, which need an organization under Legacy ZDR. With an
-  OpenAI project and a TypeSafe account on default terms: the same, on a
-  smaller set of requests. Nothing was tested under any zero data retention
+  OpenAI project, a TypeSafe account and a Grok team on default terms: the
+  same, on a smaller set of requests. Nothing was tested under any zero data retention
   arrangement. Rules about how long data is kept cannot be tested from
   outside at all.
 - The whole report is held in memory. A line longer than `--max-line-bytes`

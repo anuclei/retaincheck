@@ -68,6 +68,48 @@ Standard commercial terms, which is what an organization has unless Anthropic ha
 | `anthropic.standard.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.standard.stored-objects-in-use` | note | This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it. |  |  |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 
+## Grok API (direct)
+
+Host: `api.grok.com`, `us.api.grok.com`, `api.x.ai`. Rules last checked 2026-12-23.
+
+Whatever the arrangement:
+
+- API inputs and outputs are not used for training without your explicit permission. ([Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security))
+- Administrative events, such as key creation and team changes, stay in the Console audit log under either arrangement. The content of requests and responses does not appear there. ([How to check that ZDR is enabled](https://docs.grok.com/developers/faq/security))
+- A team on a negotiated Enterprise Customer Agreement may have its retention governed by that agreement instead. ([How to enable ZDR](https://docs.grok.com/developers/faq/security))
+
+### Declared as `standard`
+
+Default terms, which is what a team has unless an admin has enabled Zero Data Retention. Requests and responses are stored for 30 days for abuse auditing, and some features keep data for longer.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `grok.standard.requests-stored` | ok | By default all API requests and responses are stored, encrypted at rest, for 30 days for auditing in case of suspected abuse or misuse, and deleted automatically after that. | requests and responses, for abuse auditing | 30 days | A team admin can enable Zero Data Retention in the Console, under Team Settings. It applies to the whole team and switches off the features that store data. | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.responses-stored` | ok | The Responses API stores each response for 30 days, so it can be retrieved or continued, unless the request sets store to false. This request does not. | the response and its input, so it can be retrieved or continued | 30 days | Set "store": false on the request, or delete the response. | [Creating a new model response](https://docs.grok.com/developers/model-capabilities/text/generate-text) | 2026-12-23 |
+| `grok.standard.hosted-tools-unstated` | unknown | The request enables a tool the provider runs or connects to. The pages this pack rests on give no retention for what these tools store, or for what a connected server keeps. |  |  |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.files` | outside | Uploaded files default to permanent storage until you delete them, unless expires_after is set when they are uploaded. | uploaded files | until you delete them or they expire | Delete the file, or set expires_after when you upload it (1 hour to 30 days). | [Upload with expiration (TTL)](https://docs.grok.com/developers/files/managing-files) | 2026-12-23 |
+| `grok.standard.batches` | outside | Batches are retained until they expire. The page gives no period; each batch carries its own expires_at. | batch requests and results | until the batch expires; no period stated | Check the batch's expires_at field. The page describes no way to delete a batch sooner. | [List all batches](https://docs.grok.com/developers/advanced-api-usage/batch-api) | 2026-12-23 |
+| `grok.standard.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the pages set retention by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.stored-objects-in-use` | note | This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it. |  |  |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.standard.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: the security FAQ does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Get model](https://docs.grok.com/developers/rest-api-reference/inference/models) | 2026-12-23 |
+
+### Declared as `zdr`
+
+Zero Data Retention, enabled for the whole team by a team admin in the Console. Not a negotiated Enterprise Customer Agreement, which may govern retention separately and which this pack does not cover.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `grok.zdr.requests-not-stored` | ok | With Zero Data Retention enabled for the team, request inputs and outputs are never persisted to disk, and the 30-day audit retention does not apply. | requests and responses | not kept |  | [What is zero data retention (ZDR)?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.stored-responses-unavailable` | note | The request leaves store on, which is the default. Stored responses are unavailable under Zero Data Retention, so nothing is stored, but the page does not say whether the provider refuses the request or ignores the setting. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.previous-response` | unknown | The request continues from a stored response. Under Zero Data Retention no history is stored and the page says the client must keep it; it does not say what the provider does with this field. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.deferred` | blocked | The request asks for a deferred completion, whose result is stored until it is fetched. The page lists this as unavailable under Zero Data Retention. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.files-upload` | blocked | Uploaded files are stored server-side, so new uploads are blocked under Zero Data Retention. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.batches` | blocked | Batched requests are stored until they are processed, so the Batch API is unavailable under Zero Data Retention. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.hosted-tools-unstated` | unknown | The request enables a tool the provider runs or connects to. The pages this pack rests on give no retention for what these tools store, or for what a connected server keeps. |  |  |  | [Does SpaceXSI train on customers' API requests?](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page says existing files can still be viewed and deleted, not what such a request leaves behind. | nothing new: the request only reads or deletes | not kept |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.stored-objects-in-use` | note | This request reads or deletes files the provider stores, so a feature outside the arrangement has been in use. The console does not allow Zero Data Retention to be enabled while stored files remain. |  |  |  | [Features not supported with ZDR](https://docs.grok.com/developers/faq/security) | 2026-12-23 |
+| `grok.zdr.models-send-no-content` | ok | Listing or retrieving models sends no request body, so there is no prompt or other content to keep. This is our reading: the security FAQ does not mention this endpoint, and the API reference documents no request body for it. | nothing: the request has no body | not kept |  | [List models; Get model](https://docs.grok.com/developers/rest-api-reference/inference/models) | 2026-12-23 |
+
 ## OpenAI, platform API (direct)
 
 Host: `api.openai.com`. Rules last checked 2026-12-23.
