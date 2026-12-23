@@ -26,11 +26,17 @@ the endpoint and the status code are enough.
 
 ## Re-check the rules
 
-The rules should be re-read against their sources about once a month. A
-scheduled job fails when any rule has gone 35 days without a check
-(`retaincheck rules --max-age 35`). GitHub switches scheduled workflows off
-after 60 days without activity in a repository, so do not rely on it alone:
-`retaincheck version` shows the dates, and every scan warns when they are old.
+The rules should be re-read against their sources about once a month. That
+is the job of the maintainer named in `.github/CODEOWNERS`; anyone else is
+welcome to do it and send a pull request.
+
+A scheduled job (`.github/workflows/rules-fresh.yml`) runs
+`retaincheck rules --max-age 35` twice a month. When any rule has gone 35
+days without a check it opens an issue, assigned to that maintainer, and
+adds to the same issue on later runs until it is closed. GitHub switches
+scheduled workflows off after 60 days without activity in a repository, so
+do not rely on it alone: `retaincheck version` shows the dates, and every
+scan warns when they are old.
 
 To re-check a pack:
 
@@ -73,6 +79,10 @@ A pack is one host and one API. The same model on another host is another
 pack, with its own terms. Start from an existing file in `packs/`, and read
 `internal/engine/pack.go` for what each field means. The engine should not
 need to change; if it seems to, open an issue first.
+
+## Report a security problem
+
+Not here: see [SECURITY.md](SECURITY.md).
 
 ## Everything else
 
