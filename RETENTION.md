@@ -68,6 +68,25 @@ Standard commercial terms, which is what an organization has unless Anthropic ha
 | `anthropic.standard.reads-send-no-content` | ok | A request that only reads or deletes stored objects sends no new content to be kept. This is our reading: the page sets retention by feature, not by HTTP method. | nothing new: the request only reads or deletes | not kept |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 | `anthropic.standard.stored-objects-in-use` | note | This request reads or deletes objects the provider stores. Something created them, and if that request was not recorded this scan did not see it. |  |  |  | [Feature eligibility](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | 2026-12-23 |
 
+## Cloudflare Workers AI, Clef models (direct)
+
+Host: `api.cloudflare.com`. Rules last checked 2026-12-23.
+
+Whatever the arrangement:
+
+- Operational metadata is retained: account and model identifiers, timestamps, request and response sizes, token counts, latency, request source and status codes. It does not include your content. No period is stated. ([Operational metadata](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+- Content may be analyzed or retained where Cloudflare must do so to meet legal obligations or commitments in its agreements or privacy policy. ([Safety, security, and legal exceptions](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+- Content is stored if you route it through AI Gateway with logging or caching enabled, or write it to a Cloudflare storage service. This tool sees only the request to Workers AI, not those settings. ([When a feature stores Customer Content](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+- Content processed by Workers AI is not used to train AI models. ([Our commitments for Customer Content](https://developers.cloudflare.com/workers-ai/platform/data-usage/))
+
+### Declared as `standard`
+
+Cloudflare's published terms for Workers AI, which apply to every account. There is no separate zero data retention arrangement to ask for: not keeping inputs and outputs is the default commitment.
+
+| Rule | Verdict | When it applies | What is kept | For how long | How to stop it | Source | Checked |
+|---|---|---|---|---|---|---|---|
+| `cloudflare.standard.clef` | ok | For a standard inference request that uses no stateful feature, Workers AI does not retain inputs or outputs once they are no longer needed to process the request and deliver the response. Each of these models' pages lists it as a zero data retention model. | inputs and outputs | not kept after the response is delivered |  | [Our commitments for Customer Content](https://developers.cloudflare.com/workers-ai/platform/data-usage/) | 2026-12-23 |
+
 ## Grok API (direct)
 
 Host: `api.grok.com`, `us.api.grok.com`, `api.x.ai`. Rules last checked 2026-12-23.

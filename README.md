@@ -91,6 +91,7 @@ a compliance finding.
 | `api.grok.com` | Grok API, direct | `standard`, `zdr` | 2026-12-23 |
 | `us.api.grok.com` | The same, processed in the United States only | `standard`, `zdr` | 2026-12-23 |
 | `api.x.ai` | The same, under the host name its documentation used before | `standard`, `zdr` | 2026-12-23 |
+| `api.cloudflare.com` | Workers AI REST API, the Clef and Clef Flash models only | `standard` | 2026-12-23 |
 
 That is the whole list. Every other host is reported as `unknown`, including:
 
@@ -120,6 +121,9 @@ providers. To check:
   Monitoring.
 - **TypeSafe:** zero data retention is enabled for an account by TypeSafe,
   on request. Its pages do not say where the console shows the setting.
+- **Cloudflare Workers AI:** there is nothing to check. Its data usage page
+  makes not keeping inputs and outputs the default for every account, so
+  `standard` is the only arrangement.
 - **Grok:** in the Console, open Team Settings. The Zero Data Retention row
   shows an "Active" badge when it is on. This is the one provider whose API
   also says so: its documentation says every response carries an
@@ -415,6 +419,12 @@ error is still judged as sent.
   negotiated enterprise agreement is not covered. The live API accepts body
   fields its reference does not list, but the pack still calls them
   `unknown`.
+- **Cloudflare is covered for two models only.** The pack judges
+  `@cf/cloudflare/clef` and `@cf/cloudflare/clef-flash` called through
+  `api.cloudflare.com`. Every other Workers AI model, the OpenAI-compatible
+  endpoints, and anything sent through AI Gateway (a different host, which
+  can log and cache what passes through it) is `unknown`. This pack has not
+  been tested against the live API.
 - **TypeSafe on default terms is always `outside`.** Its agreements give the
   retention period as the term of your agreement, not a number of days, so
   no request can be `ok` unless zero data retention is enabled for the

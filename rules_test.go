@@ -19,6 +19,7 @@ const (
 	hostO = "api.openai.com"
 	hostT = "api.typesafe.ai"
 	hostG = "api.grok.com"
+	hostC = "api.cloudflare.com"
 )
 
 // ruleCase is one request and what the rule under test must make of it.
@@ -563,11 +564,32 @@ func ruleCases() []ruleCase {
 		}
 		cs = append(cs, g(rule, "near-miss", "standard", env("POST", gurl+"/v1/responses/compact", `{}`), "unknown", one(engine.EngEndpoint), one(rule)))
 	}
+	// --- Cloudflare Workers AI, Clef models ---
+	const cf = "cloudflare.standard.clef"
+	crun := "https://" + hostC + "/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/"
+	clef := func(model, extra string) string {
+		return fmt.Sprintf(`{"model":%q,"state":"synthetic","questions":{"q":{"type":"noul","instructions":"synthetic"}}%s}`, model, extra)
+	}
+	c := func(kind, line, want string, has, lacks []string) ruleCase {
+		return ruleCase{rule: cf, kind: kind, host: hostC, line: line, want: want, has: has, lacks: lacks}
+	}
+	cs = append(cs,
+		c("match", env("POST", crun+"@cf/cloudflare/clef", clef("clef", "")), "ok", one(cf), nil),
+		c("match", env("POST", crun+"@cf/cloudflare/clef-flash", clef("clef-flash", `,"images":[]`)), "ok", one(cf), nil),
+		// Other models on the same endpoint family have their own pages and are not judged.
+		c("near-miss", env("POST", crun+"@cf/meta/synthetic-model", `{"prompt":"synthetic"}`), "unknown", one(engine.EngEndpoint), one(cf)),
+		c("near-miss", env("POST", crun+"@cf/cloudflare/clef-2", clef("clef", "")), "unknown", one(engine.EngEndpoint), one(cf)),
+		c("near-miss", env("GET", crun+"@cf/cloudflare/clef", ""), "unknown", one(engine.EngEndpoint), one(cf)),
+		// The rest of that host's API is not this pack's business.
+		c("near-miss", env("GET", "https://"+hostC+"/client/v4/zones", ""), "unknown", one(engine.EngNoPack), one(cf)),
+		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("clef", `,"synthetic_field":1`)), "unknown", one(engine.EngField), nil),
+		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("clef-2", "")), "unknown", one(engine.EngModel), nil),
+	)
 	cs = append(cs, standardCases()...)
 	return cs
 }
 
-var arrangementFor = map[string]string{hostA: "legacy-zdr", hostO: "zdr", hostT: "zdr", hostG: "zdr"}
+var arrangementFor = map[string]string{hostA: "legacy-zdr", hostO: "zdr", hostT: "zdr", hostG: "zdr", hostC: "standard"}
 
 func builtin(t *testing.T) *engine.Engine {
 	t.Helper()
