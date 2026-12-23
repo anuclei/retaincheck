@@ -423,8 +423,9 @@ error is still judged as sent.
   `@cf/cloudflare/clef` and `@cf/cloudflare/clef-flash` called through
   `api.cloudflare.com`. Every other Workers AI model, the OpenAI-compatible
   endpoints, and anything sent through AI Gateway (a different host, which
-  can log and cache what passes through it) is `unknown`. This pack has not
-  been tested against the live API.
+  can log and cache what passes through it) is `unknown`. The live API
+  accepts a `model` value with spaces around it; the pack matches the exact
+  name only, so such a request is `unknown`.
 - **TypeSafe on default terms is always `outside`.** Its agreements give the
   retention period as the term of your agreement, not a number of days, so
   no request can be `ok` unless zero data retention is enabled for the
@@ -439,8 +440,8 @@ error is still judged as sent.
   standard terms: that the tool recognizes what the API accepts and calls
   `unknown` what the API rejects, on a small set of requests. Not tested: the
   `blocked` rules, which need an organization under Legacy ZDR. With an
-  OpenAI project, a TypeSafe account and a Grok team on default terms: the
-  same, on a smaller set of requests. Nothing was tested under any zero data retention
+  OpenAI project, a TypeSafe account, a Grok team and a Cloudflare account
+  on default terms: the same, on a smaller set of requests. Nothing was tested under any zero data retention
   arrangement. Rules about how long data is kept cannot be tested from
   outside at all.
 - The whole report is held in memory. A line longer than `--max-line-bytes`

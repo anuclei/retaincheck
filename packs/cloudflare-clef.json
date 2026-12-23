@@ -12,8 +12,10 @@
     "standard": "Cloudflare's published terms for Workers AI, which apply to every account. There is no separate zero data retention arrangement to ask for: not keeping inputs and outputs is the default commitment."
   },
   "vocab": {
-    "clef_models": [
-      "clef",
+    "clef_model": [
+      "clef"
+    ],
+    "clef_flash_model": [
       "clef-flash"
     ]
   },
@@ -33,7 +35,7 @@
       ],
       "model": {
         "path": "model",
-        "vocab": "clef_models"
+        "vocab": "clef_model"
       }
     },
     {
@@ -51,7 +53,7 @@
       ],
       "model": {
         "path": "model",
-        "vocab": "clef_models"
+        "vocab": "clef_flash_model"
       }
     }
   ],

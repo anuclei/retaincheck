@@ -584,6 +584,9 @@ func ruleCases() []ruleCase {
 		c("near-miss", env("GET", "https://"+hostC+"/client/v4/zones", ""), "unknown", one(engine.EngNoPack), one(cf)),
 		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("clef", `,"synthetic_field":1`)), "unknown", one(engine.EngField), nil),
 		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("clef-2", "")), "unknown", one(engine.EngModel), nil),
+		// The live API refuses one model's name on the other model's URL.
+		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("clef-flash", "")), "unknown", one(engine.EngModel), nil),
+		c("unknown", env("POST", crun+"@cf/cloudflare/clef-flash", clef("clef", "")), "unknown", one(engine.EngModel), nil),
 	)
 	cs = append(cs, standardCases()...)
 	return cs
