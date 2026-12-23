@@ -35,7 +35,8 @@
       ],
       "model": {
         "path": "model",
-        "vocab": "clef_model"
+        "vocab": "clef_model",
+        "trim": true
       }
     },
     {
@@ -53,7 +54,8 @@
       ],
       "model": {
         "path": "model",
-        "vocab": "clef_flash_model"
+        "vocab": "clef_flash_model",
+        "trim": true
       }
     }
   ],

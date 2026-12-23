@@ -13,6 +13,17 @@
     "standard": "Default terms, which is what a team has unless an admin has enabled Zero Data Retention. Requests and responses are stored for 30 days for abuse auditing, and some features keep data for longer.",
     "zdr": "Zero Data Retention, enabled for the whole team by a team admin in the Console. Not a negotiated Enterprise Customer Agreement, which may govern retention separately and which this pack does not cover."
   },
+  "arrangement_header": {
+    "name": "x-zero-data-retention",
+    "values": {
+      "true": "zdr",
+      "false": "standard"
+    },
+    "source": {
+      "url": "https://docs.grok.com/developers/faq/security",
+      "section": "How to check that ZDR is enabled"
+    }
+  },
   "vocab": {
     "chat_tool_types": [
       "function"
@@ -68,6 +79,7 @@
         "user",
         "web_search_options"
       ],
+      "unlisted_fields": "accepted",
       "values": [
         {
           "array": "tools",

@@ -77,6 +77,9 @@ type Pack struct {
 	Facts map[string]Fact `json:"facts,omitempty"`
 	// Headers are request headers whose tokens must all be known.
 	Headers []HeaderSpec `json:"headers,omitempty"`
+	// Signal names a response header in which the provider itself reports
+	// which arrangement applied to the request. Nil when it has none.
+	Signal *Signal `json:"arrangement_header,omitempty"`
 	// Always lists what the provider may keep whatever the arrangement and
 	// whatever the request, such as content its safety systems flag.
 	Always []Caveat `json:"always,omitempty"`
@@ -123,6 +126,19 @@ type Fact struct {
 	Values map[string]string `json:"values"`
 }
 
+// Signal is a response header that reports the arrangement.
+type Signal struct {
+	Name string `json:"name"`
+	// Values maps a header value, lower case, to one of the pack's
+	// arrangements.
+	Values map[string]string `json:"values"`
+	Source Source            `json:"source"`
+}
+
+// UnlistedAccepted is the Endpoint.UnlistedFields setting for a provider
+// that accepts body fields its reference does not list.
+const UnlistedAccepted = "accepted"
+
 // HeaderSpec names a header that lists feature tokens.
 type HeaderSpec struct {
 	Name  string `json:"name"`
@@ -143,6 +159,12 @@ type Endpoint struct {
 	Body string `json:"body"`
 	// Fields are the top-level body keys the pack can judge.
 	Fields []string `json:"fields,omitempty"`
+	// UnlistedFields says what a body key outside Fields means. Empty, the
+	// default, makes the request unknown: the provider refuses fields it
+	// does not document, so one that is served is a feature the pack has
+	// not caught up with. "accepted" is for a provider seen to accept any
+	// field name: there an unlisted key says nothing, and is only noted.
+	UnlistedFields string `json:"unlisted_fields,omitempty"`
 	// Model says where the model name is and which list it must be in.
 	// Nil means the model is not a criterion at this endpoint.
 	Model  *ModelSpec  `json:"model,omitempty"`
@@ -153,6 +175,9 @@ type Endpoint struct {
 type ModelSpec struct {
 	Path  string `json:"path"`
 	Vocab string `json:"vocab"`
+	// Trim ignores white space around the name, for a provider whose
+	// schema allows it.
+	Trim bool `json:"trim,omitempty"`
 }
 
 // ValueSpec requires one key of every element of an array to be in a list.
@@ -279,6 +304,16 @@ func (p *Pack) validate() error {
 			return fmt.Errorf("header %q names unknown list %q", h.Name, h.Vocab)
 		}
 	}
+	if s := p.Signal; s != nil {
+		if s.Name == "" || s.Name != strings.ToLower(s.Name) || len(s.Values) == 0 || s.Source.URL == "" || s.Source.Section == "" {
+			return fmt.Errorf("arrangement_header needs a lower-case name, values and a source")
+		}
+		for v, arr := range s.Values {
+			if _, ok := p.Arrangements[arr]; !ok || v != strings.ToLower(strings.TrimSpace(v)) {
+				return fmt.Errorf("arrangement_header value %q must be lower case and name one of the pack's arrangements", v)
+			}
+		}
+	}
 	for _, c := range p.Always {
 		if c.Text == "" || c.Source.URL == "" || c.Source.Section == "" {
 			return fmt.Errorf("an always entry needs text and a source")
@@ -296,8 +331,11 @@ func (p *Pack) validate() error {
 		if e.Body != "json" && e.Body != "opaque" {
 			return fmt.Errorf("endpoint %q: body must be json or opaque", e.ID)
 		}
-		if e.Body == "opaque" && (len(e.Fields) > 0 || e.Model != nil || len(e.Values) > 0) {
+		if e.Body == "opaque" && (len(e.Fields) > 0 || e.Model != nil || len(e.Values) > 0 || e.UnlistedFields != "") {
 			return fmt.Errorf("endpoint %q: an opaque body cannot have fields, model or values", e.ID)
+		}
+		if e.UnlistedFields != "" && e.UnlistedFields != UnlistedAccepted {
+			return fmt.Errorf("endpoint %q: unlisted_fields must be empty or %q", e.ID, UnlistedAccepted)
 		}
 		if e.Model != nil {
 			if _, ok := p.Vocab[e.Model.Vocab]; !ok {

@@ -473,7 +473,7 @@ func ruleCases() []ruleCase {
 		ruleCase{rule: gz, kind: "match", host: "api.x.ai", arr: "zdr", line: env("POST", "https://api.x.ai/v1/completions", `{"prompt":"synthetic"}`), want: "ok", has: one(gz)},
 		g(gz, "near-miss", "standard", gchat(""), "ok", nil, one(gz)),
 		g(gz, "near-miss", "zdr", env("POST", gurl+"/v1/chat/completionsx", `{}`), "unknown", one(engine.EngEndpoint), one(gz)),
-		g(gz, "unknown", "zdr", gchat(field), "unknown", one(engine.EngField), nil),
+		g(gz, "unknown", "zdr", gresp(off+field), "unknown", one(engine.EngField), nil),
 
 		g(gzNote, "match", "zdr", gresp(""), "ok", one(gzNote), nil),
 		g(gzNote, "match", "zdr", gresp(`,"store":true`), "ok", one(gzNote), nil),
@@ -488,7 +488,7 @@ func ruleCases() []ruleCase {
 		g(gzDef, "match", "zdr", gchat(`,"deferred":true`), "blocked", one(gzDef), nil),
 		g(gzDef, "near-miss", "zdr", gchat(`,"deferred":false`), "ok", nil, one(gzDef)),
 		g(gzDef, "near-miss", "standard", gchat(`,"deferred":true`), "ok", nil, one(gzDef)),
-		g(gzDef, "unknown", "zdr", gchat(field), "unknown", one(engine.EngField), one(gzDef)),
+		g(gzDef, "unknown", "zdr", gchat(`,"tools":[{"type":"synthetic_tool"}]`), "unknown", one(engine.EngValue), one(gzDef)),
 
 		g(gzFiles, "match", "zdr", env("POST", gurl+"/v1/files", ""), "blocked", one(gzFiles), nil),
 		g(gzFiles, "near-miss", "zdr", env("GET", gurl+"/v1/files", ""), "ok", nil, one(gzFiles)),
@@ -506,7 +506,7 @@ func ruleCases() []ruleCase {
 		g(gs, "match", "standard", gresp(off), "ok", one(gs), nil),
 		g(gs, "near-miss", "zdr", gchat(""), "ok", nil, one(gs)),
 		g(gs, "near-miss", "standard", env("GET", gurl+"/v1/chat/completions", ""), "unknown", one(engine.EngEndpoint), one(gs)),
-		g(gs, "unknown", "standard", gchat(field), "unknown", one(engine.EngField), nil),
+		g(gs, "unknown", "standard", gresp(off+field), "unknown", one(engine.EngField), nil),
 		g(gs, "unknown", "standard", gchat(`,"tools":[{"type":"synthetic_tool"}]`), "unknown", one(engine.EngValue), nil),
 
 		g(gsResp, "match", "standard", gresp(""), "ok", one(gsResp), nil),
@@ -576,6 +576,9 @@ func ruleCases() []ruleCase {
 	cs = append(cs,
 		c("match", env("POST", crun+"@cf/cloudflare/clef", clef("clef", "")), "ok", one(cf), nil),
 		c("match", env("POST", crun+"@cf/cloudflare/clef-flash", clef("clef-flash", `,"images":[]`)), "ok", one(cf), nil),
+		// The published schema allows white space around the name, and the live API serves it.
+		c("match", env("POST", crun+"@cf/cloudflare/clef", clef(" clef\t", "")), "ok", one(cf), nil),
+		c("unknown", env("POST", crun+"@cf/cloudflare/clef", clef("c lef", "")), "unknown", one(engine.EngModel), nil),
 		// Other models on the same endpoint family have their own pages and are not judged.
 		c("near-miss", env("POST", crun+"@cf/meta/synthetic-model", `{"prompt":"synthetic"}`), "unknown", one(engine.EngEndpoint), one(cf)),
 		c("near-miss", env("POST", crun+"@cf/cloudflare/clef-2", clef("clef", "")), "unknown", one(engine.EngEndpoint), one(cf)),
