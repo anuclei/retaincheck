@@ -24,6 +24,12 @@ it comes from, and the date that page was last checked.
 If you only want the facts and have nothing to scan, read
 [RETENTION.md](RETENTION.md): every rule the tool holds, as a table.
 
+The same rules are on Hugging Face as a dataset, one row per rule, for loading
+into a notebook or a table of your own:
+[anuclei/llm-retention-rules](https://huggingface.co/datasets/anuclei/llm-retention-rules).
+It is an export, so it can be behind this repository. Its card says which
+commit it was made from and when the rules were last checked.
+
 ## Quick start
 
 ```bash
