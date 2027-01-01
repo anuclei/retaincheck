@@ -189,7 +189,7 @@ Each request also gets one verdict, measured against what you declared.
 
 | Verdict | Meaning |
 |---|---|
-| `ok` | Everything in the request is recognized, and nothing is kept beyond the declared arrangement. Under `standard` that means 30 days or less, held by the provider. Under a ZDR arrangement it means not kept. |
+| `ok` | Everything in the request is recognized, and nothing is kept beyond the declared arrangement. Under `standard` that means 30 days or less, held by the provider. Under a ZDR arrangement it means your prompts and responses are not kept; where the provider documents something else it holds briefly, such as a cache, the report says so. |
 | `outside` | Something is kept for longer than the arrangement says, with no stated time limit, or by someone else. The report says what. |
 | `blocked` | The provider should refuse the request under the declared arrangement. |
 | `unknown` | Something is unrecognized, unreadable, or depends on a fact you did not supply. |

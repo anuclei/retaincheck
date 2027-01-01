@@ -167,6 +167,21 @@ func ruleCases() []ruleCase {
 		{rule: "anthropic.zdr.web-dynamic-filtering", kind: "near-miss", host: hostA,
 			line: msg(sonnet, `"tools":[{"type":"web_search_20260209_beta","name":"web_search"}]`), want: "unknown", lacks: []string{"anthropic.zdr.web-dynamic-filtering"}},
 
+		// The publisher of a fetched site is a third party, whatever the tool's version or callers.
+		{rule: "anthropic.zdr.web-fetch-publishers", kind: "match", host: hostA,
+			line: msg(sonnet, `"tools":[{"type":"web_fetch_20250910","name":"web_fetch"}]`), want: "ok", has: []string{"anthropic.zdr.web-fetch-publishers"}},
+		{rule: "anthropic.zdr.web-fetch-publishers", kind: "match", host: hostA,
+			line: msg(sonnet, `"tools":[{"type":"web_fetch_20260318","name":"web_fetch","allowed_callers":["direct"]}]`), want: "ok",
+			has: []string{"anthropic.zdr.web-fetch-publishers"}, lacks: []string{"anthropic.zdr.web-dynamic-filtering"}},
+		{rule: "anthropic.zdr.web-fetch-publishers", kind: "near-miss", host: hostA,
+			line: msg(sonnet, `"tools":[{"type":"web_search_20250305","name":"web_search"}]`), want: "ok", lacks: []string{"anthropic.zdr.web-fetch-publishers"}},
+		{rule: "anthropic.zdr.web-fetch-publishers", kind: "near-miss", host: hostA,
+			line: msg(sonnet, `"tools":[{"name":"web_fetch","description":"my own tool","input_schema":{"type":"object"}}]`), want: "ok",
+			lacks: []string{"anthropic.zdr.web-fetch-publishers"}},
+		{rule: "anthropic.zdr.web-fetch-publishers", kind: "unknown", host: hostA,
+			line: msg(sonnet, `"tools":[{"type":"web_fetch_20991231","name":"web_fetch","allowed_callers":["direct"]}]`), want: "unknown",
+			has: []string{engine.EngValue}, lacks: []string{"anthropic.zdr.web-fetch-publishers"}},
+
 		{rule: "anthropic.zdr.message-threads", kind: "match", host: hostA,
 			line: msg(sonnet, `"thread":{"previous_message_id":"synthetic"}`), want: "outside", has: []string{"anthropic.zdr.message-threads"}},
 		{rule: "anthropic.zdr.message-threads", kind: "near-miss", host: hostA, line: msg(sonnet, `"thread":null`), want: "ok", lacks: []string{"anthropic.zdr.message-threads"}},
@@ -293,6 +308,19 @@ func ruleCases() []ruleCase {
 			lacks: []string{"openai.zdr.hosted-tools-unstated"}},
 		{rule: "openai.zdr.hosted-tools-unstated", kind: "unknown", host: hostO, line: resp(`"tools":[{"type":"file_search_v9"}]`), want: "unknown",
 			has: []string{engine.EngValue}, lacks: []string{"openai.zdr.hosted-tools-unstated"}},
+
+		// The page says what the hosted shell and the code interpreter leave behind: files in a container.
+		{rule: "openai.zdr.hosted-containers", kind: "match", host: hostO, line: resp(`"tools":[{"type":"code_interpreter","container":{"type":"auto"}}]`), want: "outside",
+			has: []string{"openai.zdr.hosted-containers"}, lacks: []string{"openai.zdr.hosted-tools-unstated"}},
+		{rule: "openai.zdr.hosted-containers", kind: "match", host: hostO, line: resp(`"tools":[{"type":"function","name":"f"},{"type":"shell"}]`), want: "outside",
+			has: []string{"openai.zdr.hosted-containers"}},
+		// A shell the caller runs itself has no hosted container.
+		{rule: "openai.zdr.hosted-containers", kind: "near-miss", host: hostO, line: resp(`"tools":[{"type":"local_shell"}]`), want: "unknown",
+			has: []string{"openai.zdr.hosted-tools-unstated"}, lacks: []string{"openai.zdr.hosted-containers"}},
+		{rule: "openai.zdr.hosted-containers", kind: "near-miss", host: hostO, line: resp(`"tools":[{"type":"function","name":"shell"}]`), want: "ok",
+			lacks: []string{"openai.zdr.hosted-containers"}},
+		{rule: "openai.zdr.hosted-containers", kind: "unknown", host: hostO, line: resp(`"tools":[{"type":"code_interpreter_v9"}]`), want: "unknown",
+			has: []string{engine.EngValue}, lacks: []string{"openai.zdr.hosted-containers"}},
 
 		{rule: "openai.zdr.mcp-tool", kind: "match", host: hostO, line: resp(`"tools":[{"type":"mcp","server_label":"s"}]`), want: "outside", has: []string{"openai.zdr.mcp-tool"}},
 		{rule: "openai.zdr.mcp-tool", kind: "near-miss", host: hostO, line: resp(`"tools":[{"type":"function","name":"mcp"}]`), want: "ok", lacks: []string{"openai.zdr.mcp-tool"}},
@@ -525,6 +553,18 @@ func ruleCases() []ruleCase {
 		g(gsBat, "near-miss", "standard", env("GET", gurl+"/v1/batches/synthetic_id/results", ""), "ok", nil, one(gsBat)),
 		g(gsBat, "near-miss", "standard", env("POST", gurl+"/v1/batchesx", ""), "unknown", one(engine.EngEndpoint), one(gsBat)),
 		g(gsBat, "unknown", "standard", env("POST", "https://synthetic.invalid/v1/batches", ""), "unknown", one(engine.EngNoPack), one(gsBat)),
+	)
+	// An uploaded file attached by its id is stored server-side; a public URL is not an upload.
+	const gzAttach = "grok.zdr.file-attachment"
+	attach := func(host, part string) string {
+		return env("POST", "https://"+host+"/v1/responses", `{"model":"synthetic-model","store":false,"input":[{"role":"user","content":[{"type":"input_text","text":"synthetic"},`+part+`]}]}`)
+	}
+	cs = append(cs,
+		g(gzAttach, "match", "zdr", attach(hostG, `{"type":"input_file","file_id":"synthetic"}`), "blocked", one(gzAttach), nil),
+		g(gzAttach, "near-miss", "zdr", attach(hostG, `{"type":"input_file","file_url":"https://synthetic.invalid/f.txt"}`), "ok", one(gz), one(gzAttach)),
+		g(gzAttach, "near-miss", "zdr", attach(hostG, `{"type":"input_file","file_id":null}`), "ok", nil, one(gzAttach)),
+		g(gzAttach, "near-miss", "standard", attach(hostG, `{"type":"input_file","file_id":"synthetic"}`), "ok", nil, one(gzAttach)),
+		g(gzAttach, "unknown", "zdr", attach("synthetic.invalid", `{"type":"input_file","file_id":"synthetic"}`), "unknown", one(engine.EngNoPack), one(gzAttach)),
 	)
 	for _, arr := range []string{"zdr", "standard"} {
 		hostedRule, modelsRule := "grok."+arr+".hosted-tools-unstated", "grok."+arr+".models-send-no-content"
