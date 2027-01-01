@@ -55,6 +55,13 @@
   ],
   "always": [
     {
+      "text": "Zero data retention does not cover features that need to store inputs or outputs beyond a single request, such as batch processing, file storage, agents, stored sessions or caching, unless TypeSafe's documentation lists the feature as eligible.",
+      "source": {
+        "url": "https://typesafe.ai/legal/privacy-policy",
+        "section": "Retention"
+      }
+    },
+    {
       "text": "Specific inputs or outputs can be preserved, even under zero data retention, to investigate suspected abuse that automated systems flag, or to comply with law. No period is stated.",
       "source": {
         "url": "https://typesafe.ai/legal/privacy-policy",

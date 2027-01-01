@@ -97,7 +97,7 @@ func standardCases() []ruleCase {
 
 	for rule, c := range map[string]struct{ path, verdict string }{
 		"anthropic.standard.message-batches": {"/v1/messages/batches", "ok"},
-		"anthropic.standard.skills":          {"/v1/skills", "ok"},
+		"anthropic.standard.skills":          {"/v1/skills", "unknown"},
 		"anthropic.standard.files":           {"/v1/files", "outside"},
 		"anthropic.standard.user-profiles":   {"/v1/user_profiles", "outside"},
 	} {
