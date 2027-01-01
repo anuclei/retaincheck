@@ -30,6 +30,11 @@ into a notebook or a table of your own:
 It is an export, so it can be behind this repository. Its card says which
 commit it was made from and when the rules were last checked.
 
+The tests for the rules are there too, as requests with their expected
+verdicts, for checking another program against this one:
+[anuclei/retention-cases](https://huggingface.co/datasets/anuclei/retention-cases).
+It is also an export, and its card says which commit it was made from.
+
 ## Quick start
 
 ```bash
